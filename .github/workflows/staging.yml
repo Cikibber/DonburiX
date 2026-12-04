@@ -1,0 +1,95 @@
+name: Staging pipeline
+
+# Branch pengembangan v*_dev (mis. v1.0_dev): unit test -> build -> deploy.
+# Bila satu test gagal, build dan deploy dilewati dan staging tetap
+# menyajikan versi terakhir yang lulus.
+on:
+  workflow_dispatch:
+  push:
+    branches: ['v*_dev']
+
+permissions:
+  contents: read
+
+# Produksi dan staging menulis ke branch gh-pages yang sama.
+concurrency:
+  group: gh-pages
+  cancel-in-progress: false
+
+jobs:
+  unit-test:
+    name: Unit test
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/mobile
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
+        with:
+          flutter-version: '3.44.1'
+          channel: stable
+          cache: true
+      - run: flutter pub get --enforce-lockfile
+      - run: dart format --output=none --set-exit-if-changed lib test
+      - run: flutter analyze
+      - run: flutter test --file-reporter json:test-results.json
+      - name: Ringkasan unit test
+        if: always()
+        run: |
+          [ -s test-results.json ] || exit 0
+          jq -s -r '
+            (map(select(.type == "testStart")) | map({key: (.test.id | tostring), value: .test.name}) | from_entries) as $name
+            | map(select(.type == "testDone" and .hidden == false)) as $done
+            | ($done | map(select(.result == "success" and .skipped == false)) | length) as $pass
+            | ($done | map(select(.result != "success"))) as $fail
+            | "## Unit test\n\n| Lulus | Gagal | Total |\n| --- | --- | --- |\n| \($pass) | \($fail | length) | \($done | length) |\n"
+              + (if ($fail | length) > 0
+                 then "\n### Test gagal\n\n" + ($fail | map("- " + $name[.testID | tostring]) | join("\n")) + "\n\nBuild dan deploy dilewati. Staging tetap versi terakhir yang lulus.\n"
+                 else "\nSemua lulus. Lanjut ke build dan deploy.\n" end)
+          ' test-results.json >> "$GITHUB_STEP_SUMMARY"
+
+  build:
+    name: Build web (staging)
+    needs: unit-test
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/mobile
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
+        with:
+          flutter-version: '3.44.1'
+          channel: stable
+          cache: true
+      - run: flutter pub get --enforce-lockfile
+      # PIN demo ini sengaja publik (lihat README). Bukan kredensial produksi.
+      - run: APP_ENV=staging KDS_PIN=4826 BASE_HREF=/DonburiX/staging/ ../../scripts/build-web.sh
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: staging-web
+          path: apps/mobile/build/web
+
+  deploy:
+    name: Deploy ke staging
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    environment:
+      name: staging
+      url: https://cikibber.github.io/DonburiX/staging/
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: staging-web
+          path: staging-web
+      - uses: JamesIves/github-pages-deploy-action@fa24774553152dd7873cd16ebd8d959b010c5445 # v4.9.0
+        with:
+          branch: gh-pages
+          folder: staging-web
+          target-folder: staging
+          clean: true
+          commit-message: 'staging: ${{ github.ref_name }}@${{ github.sha }}'

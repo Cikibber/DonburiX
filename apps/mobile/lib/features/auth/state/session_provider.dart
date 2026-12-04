@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -10,13 +11,26 @@ final sessionProvider = NotifierProvider<SessionNotifier, Customer?>(
   SessionNotifier.new,
 );
 
+/// Seberapa sering sesi dibaca ulang agar masuk/keluar di tab lain ikut
+/// terlihat (#17). Null berarti tidak dibaca ulang (mis. test).
+final sessionSyncIntervalProvider = Provider<Duration?>((ref) => null);
+
 /// Login pelanggan lokal (simulasi Firebase Auth, tanpa kata sandi).
 class SessionNotifier extends Notifier<Customer?> {
   static const storageKey = 'donburix.session.v1';
 
+  /// Isi penyimpanan saat sesi terakhir dibaca atau ditulis tab ini.
+  String? _lastRaw;
+
   @override
   Customer? build() {
-    final raw = ref.watch(sharedPreferencesProvider)?.getString(storageKey);
+    final prefs = ref.watch(sharedPreferencesProvider);
+    final interval = ref.watch(sessionSyncIntervalProvider);
+    if (prefs != null && interval != null) {
+      final timer = Timer.periodic(interval, (_) => syncFromStorage());
+      ref.onDispose(timer.cancel);
+    }
+    final raw = _lastRaw = prefs?.getString(storageKey);
     if (raw == null) return null;
     try {
       final customer = Customer.fromJson(
@@ -54,9 +68,8 @@ class SessionNotifier extends Notifier<Customer?> {
       name: name.trim(),
       email: email.trim().toLowerCase(),
     );
-    ref
-        .read(sharedPreferencesProvider)
-        ?.setString(storageKey, jsonEncode(customer.toJson()));
+    final raw = _lastRaw = jsonEncode(customer.toJson());
+    ref.read(sharedPreferencesProvider)?.setString(storageKey, raw);
     state = customer;
     logSecurityEvent('auth.login_ok', level: 'info');
     return null;
@@ -64,7 +77,17 @@ class SessionNotifier extends Notifier<Customer?> {
 
   void logout() {
     ref.read(sharedPreferencesProvider)?.remove(storageKey);
+    _lastRaw = null;
     state = null;
     logSecurityEvent('auth.logout', level: 'info');
+  }
+
+  /// Membaca ulang sesi yang mungkin diubah tab lain. Sesi dibangun ulang
+  /// hanya bila isi penyimpanan berbeda dari yang terakhir dilihat tab ini.
+  Future<void> syncFromStorage() async {
+    final prefs = ref.read(sharedPreferencesProvider);
+    if (prefs == null) return;
+    await prefs.reload();
+    if (prefs.getString(storageKey) != _lastRaw) ref.invalidateSelf();
   }
 }
