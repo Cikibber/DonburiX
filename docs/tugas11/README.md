@@ -10,7 +10,7 @@ Tanggal: 4 Desember 2026.
 | Pipeline staging | [`.github/workflows/staging.yml`](../../.github/workflows/staging.yml): Unit test → Build web → Deploy ke staging |
 | Jumlah unit test | **320 test**, semua lulus. Coverage baris 95,3% (1270/1333) |
 | Bug yang difokuskan | [#17](https://github.com/Cikibber/DonburiX/issues/17) sesi tidak sinkron antar tab, [#18](https://github.com/Cikibber/DonburiX/issues/18) field log menimpa kunci inti |
-| Staging | `https://cikibber.github.io/DonburiX/staging/`, lihat [Status staging](#status-staging) |
+| Staging | <https://cikibber.github.io/DonburiX/staging/> (pita STAGING, data terpisah dari produksi) |
 | Produksi | <https://cikibber.github.io/DonburiX/> (tidak berubah) |
 
 ## Strategi branch
@@ -129,21 +129,27 @@ APP_ENV=staging KDS_PIN=4826 BASE_HREF=/DonburiX/staging/ scripts/build-web.sh  
 
 ## Status staging
 
-Pipeline sudah menaruh build staging di folder `staging/` pada branch
-`gh-pages` (run 2 dan run 4). Branch `gh-pages` juga berisi build produksi
-dari `main` di akarnya.
+Staging online di <https://cikibber.github.io/DonburiX/staging/> sejak
+4 Desember 2026. Sumber GitHub Pages dipindah dari artifact workflow ke branch
+`gh-pages`, karena environment `github-pages` hanya mengizinkan deploy dari
+`main`, sehingga branch `v1.0_dev` tidak bisa deploy lewat artifact. Akar
+`gh-pages` berisi build produksi dari `main` (`4073860`), dan folder
+`staging/` diisi pipeline staging.
 
-GitHub Pages repository ini masih disajikan dari artifact workflow, dan
-environment `github-pages` hanya mengizinkan deploy dari `main`. Agar
-`https://cikibber.github.io/DonburiX/staging/` bisa dibuka, sumber Pages
-perlu diubah ke branch `gh-pages` (Settings → Pages → Source: Deploy from a
-branch → `gh-pages` / root), atau:
+Pemeriksaan di Chromium setelah perpindahan:
 
-```sh
-gh api -X PUT repos/Cikibber/DonburiX/pages -f build_type=legacy \
-  -f 'source[branch]=gh-pages' -f 'source[path]=/'
-```
+| Pemeriksaan | Hasil |
+| --- | --- |
+| `https://cikibber.github.io/DonburiX/` | `200`, tampilan sama seperti sebelumnya, tanpa pita |
+| `https://cikibber.github.io/DonburiX/staging/` | `200`, base href `/DonburiX/staging/`, pita STAGING tampil |
+| Masuk di staging | Sesi tersimpan sebagai `flutter.staging.donburix.session.v1`. Kunci produksi `flutter.donburix.*` tidak berubah |
+| Konsol | Tidak ada error |
 
-Perubahan ini **belum dilakukan**, karena mengubah cara situs produksi
-disajikan dan butuh persetujuan pemilik repository. Produksi tetap sama
-setelah diubah, karena akar `gh-pages` sudah berisi build `main` yang sama.
+| Staging | Produksi |
+| --- | --- |
+| ![Staging dengan pita STAGING](screenshots/06-staging-live.png) | ![Produksi tanpa pita](screenshots/07-produksi.png) |
+
+Catatan: `deploy-web.yml` di `main` masih versi lama yang mengirim artifact.
+Versi baru yang menulis ke akar `gh-pages` ada di branch ini dan berlaku
+setelah `v1.0_dev` di-merge ke `main`. Sebelum itu, push ke `main` tidak
+akan memperbarui produksi.
