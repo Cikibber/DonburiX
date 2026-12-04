@@ -162,6 +162,7 @@ Base / Protein / Saus   Estimasi ... menit          Siap sejak ...
 
 DonburiX dan ricebowltracker tetap dapat berada di repository terpisah.
 Struktur berikut merupakan target DonburiX; integrasi web dilakukan pada repository tracker.
+Susunan kode yang sudah ada beserta alasannya dijelaskan di [docs/tugas12](docs/tugas12/README.md).
 
 ```text
 DonburiX/

@@ -204,3 +204,17 @@ Tiga belas bug ditemukan pada aplikasi yang sudah di-deploy, dicatat sebagai
 [GitHub Issues #3 sampai #15](https://github.com/Cikibber/DonburiX/issues?q=is%3Aissue),
 dan diperbaiki di [PR #16](https://github.com/Cikibber/DonburiX/pull/16).
 Ringkasan dan bukti uji ada di [`docs/tugas10/issues.md`](docs/tugas10/issues.md).
+
+## 12. Branch Rilis dan Pipeline Staging (Tugas 11)
+
+Branch `v1.0` (rilis), `v1.0_dev` (staging), dan `v1.1` (versi berikutnya).
+Setiap push ke `v*_dev` menjalankan unit test (320 test), lalu build, lalu
+deploy ke staging. Bila satu test gagal, build dan deploy dilewati. Bukti run
+hijau dan merah beserta tangkapan layar ada di
+[`docs/tugas11/README.md`](docs/tugas11/README.md).
+
+## 13. Arsitektur Folder Kode (Tugas 12)
+
+Kode disusun per fitur (`lib/features/<fitur>/`) dengan lapisan `domain`,
+`data`, `state`, dan `presentation`, dan test mencerminkan susunan yang sama.
+Penjelasan dan alasannya ada di [`docs/tugas12/README.md`](docs/tugas12/README.md).
