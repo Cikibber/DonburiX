@@ -67,22 +67,16 @@ void main() {
       expect(log.keys, containsAll(['ts', 'level', 'event']));
     });
 
-    test(
-      'fields tidak boleh menimpa event, level, atau ts',
-      () {
-        logSecurityEvent(
-          'order.access_denied',
-          fields: {'event': 'palsu', 'level': 'info', 'ts': 'kemarin'},
-        );
+    test('#18 fields tidak boleh menimpa event, level, atau ts', () {
+      logSecurityEvent(
+        'order.access_denied',
+        fields: {'event': 'palsu', 'level': 'info', 'ts': 'kemarin'},
+      );
 
-        final log = only();
-        expect(log['event'], 'order.access_denied');
-        expect(log['level'], 'warn');
-        expect(log['ts'], isNot('kemarin'));
-      },
-      skip:
-          'BUG: lib/core/security_log.dart:19 menaruh ...fields setelah '
-          'kunci inti, jadi field bernama event/level/ts menimpa nilainya.',
-    );
+      final log = only();
+      expect(log['event'], 'order.access_denied');
+      expect(log['level'], 'warn');
+      expect(log['ts'], isNot('kemarin'));
+    });
   });
 }
