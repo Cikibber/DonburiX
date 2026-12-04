@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'bowl_builder_widget_test.dart' as shared;
+import '../../support/bowl_builder_harness.dart' as shared;
 
 Future<void> loadWithOneBowl(
   WidgetTester tester,
