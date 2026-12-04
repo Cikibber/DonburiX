@@ -4,12 +4,14 @@ class Customer {
   final String name;
   final String email;
 
-  static final _emailPattern = RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$');
+  // Setiap label domain tidak boleh kosong: tolak `a@mail..com`, `a@.mail.com`.
+  static final _emailPattern = RegExp(r'^[^@\s]+@[^@\s.]+(\.[^@\s.]+)+$');
 
   static String? validateName(String? value) {
     final name = value?.trim() ?? '';
     if (name.isEmpty) return 'Nama wajib diisi.';
-    if (name.length > 40) return 'Nama maksimal 40 karakter.';
+    // runes: emoji dihitung satu karakter, bukan dua unit UTF-16.
+    if (name.runes.length > 40) return 'Nama maksimal 40 karakter.';
     return null;
   }
 

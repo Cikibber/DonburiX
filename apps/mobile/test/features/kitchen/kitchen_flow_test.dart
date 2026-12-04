@@ -9,7 +9,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'test_support.dart';
+import '../../support/test_support.dart';
 
 CheckoutDraft _checkout({
   String name = 'Budi',

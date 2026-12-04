@@ -10,7 +10,11 @@ import 'features/orders/presentation/orders_screen.dart';
 import 'features/orders/state/order_providers.dart';
 
 class DonburiXApp extends StatelessWidget {
-  const DonburiXApp({super.key});
+  const DonburiXApp({super.key, this.environment});
+
+  /// Nama lingkungan selain produksi, mis. `staging`. Ditampilkan sebagai pita
+  /// di pojok agar penguji tidak tertukar dengan situs produksi.
+  final String? environment;
 
   @override
   Widget build(BuildContext context) {
@@ -41,15 +45,24 @@ class DonburiXApp extends StatelessWidget {
         ),
       ),
       // Di layar lebar (desktop) konten tetap selebar ponsel/tablet.
-      builder: (context, child) => ColoredBox(
-        color: const Color(0xFFFFF9F1),
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 720),
-            child: child,
+      builder: (context, child) {
+        final app = ColoredBox(
+          color: const Color(0xFFFFF9F1),
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 720),
+              child: child,
+            ),
           ),
-        ),
-      ),
+        );
+        final env = environment;
+        if (env == null) return app;
+        return Banner(
+          message: env.toUpperCase(),
+          location: BannerLocation.topEnd,
+          child: app,
+        );
+      },
       home: const _AuthGate(),
     );
   }

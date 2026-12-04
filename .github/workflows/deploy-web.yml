@@ -12,16 +12,19 @@ on:
 permissions:
   contents: read
 
+# Produksi dan staging (staging.yml) menulis ke branch gh-pages yang sama.
 concurrency:
-  group: pages
+  group: gh-pages
   cancel-in-progress: false
 
 jobs:
-  build:
+  build-deploy:
     runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: apps/mobile
+    permissions:
+      contents: write
+    environment:
+      name: production
+      url: https://cikibber.github.io/DonburiX/
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
@@ -30,22 +33,18 @@ jobs:
           channel: stable
           cache: true
       - run: flutter pub get --enforce-lockfile
+        working-directory: apps/mobile
       - run: flutter test
+        working-directory: apps/mobile
       # PIN demo ini sengaja publik (lihat README). Bukan kredensial produksi.
-      - run: KDS_PIN=4826 BASE_HREF=/DonburiX/ ../../scripts/build-web.sh
-      - uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa # v3
+      - run: KDS_PIN=4826 BASE_HREF=/DonburiX/ scripts/build-web.sh
+      # Tanpa Jekyll: Pages menyajikan file build apa adanya.
+      - run: touch apps/mobile/build/web/.nojekyll
+      - uses: JamesIves/github-pages-deploy-action@fa24774553152dd7873cd16ebd8d959b010c5445 # v4.9.0
         with:
-          path: apps/mobile/build/web
-
-  deploy:
-    needs: build
-    runs-on: ubuntu-latest
-    permissions:
-      pages: write
-      id-token: write
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    steps:
-      - id: deployment
-        uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e # v4
+          branch: gh-pages
+          folder: apps/mobile/build/web
+          clean: true
+          # Folder staging diisi staging.yml, jangan dihapus deploy produksi.
+          clean-exclude: staging
+          commit-message: 'production: ${{ github.sha }}'

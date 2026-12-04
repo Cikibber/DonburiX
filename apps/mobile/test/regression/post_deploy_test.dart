@@ -11,7 +11,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'order_checkout_test.dart' as flow;
+import '../support/order_flow.dart' as flow;
 
 CheckoutDraft _checkout() => CheckoutDraft(
   customerName: 'Budi',
