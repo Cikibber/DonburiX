@@ -13,10 +13,11 @@ void logSecurityEvent(
 }) {
   debugPrint(
     jsonEncode({
+      // fields lebih dulu agar tidak bisa menimpa kunci inti (#18).
+      ...fields,
       'ts': DateTime.now().toUtc().toIso8601String(),
       'level': level,
       'event': event,
-      ...fields,
     }),
   );
 }
