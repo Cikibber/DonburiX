@@ -7,7 +7,7 @@ import 'order_models.dart';
 class OrderIdRules {
   static const prefix = 'DX';
   static const maxDailySequence = 999;
-  static final _pattern = RegExp(r'^DX-\d{8}-\d{3}$');
+  static final _pattern = RegExp(r'^DX-(\d{4})(\d{2})(\d{2})-(\d{3})$');
 
   static String next({required DateTime createdAt, required int sequence}) {
     if (sequence < 1 || sequence > maxDailySequence) {
@@ -20,7 +20,20 @@ class OrderIdRules {
     return '$prefix-$day-${sequence.toString().padLeft(3, '0')}';
   }
 
-  static bool isValid(String value) => _pattern.hasMatch(value.trim());
+  /// Format benar, tanggal ada di kalender, dan urutan 1..999.
+  static bool isValid(String value) {
+    final match = _pattern.firstMatch(value.trim());
+    if (match == null) return false;
+    final [year, month, day, sequence] = [
+      for (var i = 1; i <= 4; i++) int.parse(match[i]!),
+    ];
+    // DateTime menggeser tanggal mustahil (31 Nov -> 1 Des); bandingkan balik.
+    final date = DateTime(year, month, day);
+    return date.year == year &&
+        date.month == month &&
+        date.day == day &&
+        sequence >= 1;
+  }
 
   static String normalize(String value) => value.trim().toUpperCase();
 }

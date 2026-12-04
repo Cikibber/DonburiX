@@ -8,7 +8,7 @@ Tanggal: 4 Desember 2026.
 | --- | --- |
 | Branch | `v1.0` (rilis), `v1.0_dev` (staging, perbaikan bug dan fitur), `v1.1` (versi berikutnya) |
 | Pipeline staging | [`.github/workflows/staging.yml`](../../.github/workflows/staging.yml): Unit test → Build web → Deploy ke staging |
-| Jumlah unit test | **320 test**, semua lulus. Coverage baris 95,3% (1270/1333) |
+| Jumlah unit test | **329 test**, semua lulus (320 saat run 4, ditambah 9 test validasi lanjutan) |
 | Bug yang difokuskan | [#17](https://github.com/Cikibber/DonburiX/issues/17) sesi tidak sinkron antar tab, [#18](https://github.com/Cikibber/DonburiX/issues/18) field log menimpa kunci inti |
 | Staging | <https://cikibber.github.io/DonburiX/staging/> (pita STAGING, data terpisah dari produksi) |
 | Produksi | <https://cikibber.github.io/DonburiX/> (tidak berubah) |
@@ -98,6 +98,17 @@ deploy dilewati, lalu diperbaiki di run 2.
 | [#17](https://github.com/Cikibber/DonburiX/issues/17) | Keluar di satu tab tidak mengeluarkan tab lain. Batasan yang tercatat di Tugas 10 | `SessionNotifier.syncFromStorage()` membaca ulang sesi tiap 2 detik dan membangun ulang sesi hanya bila isinya berubah | `test/features/auth/session_sync_test.dart`, 4 test |
 | [#18](https://github.com/Cikibber/DonburiX/issues/18) | Field log keamanan bernama `event`, `level`, atau `ts` menimpa nilai asli. Ditemukan saat menambah unit test | `...fields` disebar sebelum kunci inti di `lib/core/security_log.dart` | `test/core/security_log_test.dart` |
 
+### Validasi longgar yang ikut diperbaiki
+
+Saat menulis 200 test baru, ditemukan tiga validasi yang terlalu longgar.
+Ketiganya diperbaiki dengan test lebih dulu (7 test merah, lalu hijau):
+
+| Validasi | Sebelum | Sesudah | File |
+| --- | --- | --- | --- |
+| Nomor pesanan | `DX-20261399-001` (bulan 13) dan `DX-20261131-001` (31 November) dianggap valid | Tanggal harus ada di kalender, urutan `000` ditolak | `lib/features/orders/domain/order_rules.dart` |
+| Panjang nama | Emoji dihitung 2 karakter, jadi 21 emoji sudah melewati batas 40 | Dihitung per karakter Unicode (`runes`) | `lib/features/auth/domain/customer.dart` |
+| Format email | `budi@mail..com` dan `budi@.mail.com` diterima | Setiap bagian domain tidak boleh kosong | `lib/features/auth/domain/customer.dart` |
+
 ## Unit test
 
 Jumlah test naik dari 114 menjadi 320. Test baru terutama menguji aturan
@@ -149,7 +160,7 @@ Pemeriksaan di Chromium setelah perpindahan:
 | --- | --- |
 | ![Staging dengan pita STAGING](screenshots/06-staging-live.png) | ![Produksi tanpa pita](screenshots/07-produksi.png) |
 
-Catatan: `deploy-web.yml` di `main` masih versi lama yang mengirim artifact.
-Versi baru yang menulis ke akar `gh-pages` ada di branch ini dan berlaku
-setelah `v1.0_dev` di-merge ke `main`. Sebelum itu, push ke `main` tidak
-akan memperbarui produksi.
+Setelah staging diuji, `v1.0_dev` di-merge ke `main`. Sejak itu
+`deploy-web.yml` di `main` menulis build produksi ke akar `gh-pages` tanpa
+menyentuh folder `staging/`, dan perbaikan #17, #18, serta validasi di atas
+ikut tayang di produksi.

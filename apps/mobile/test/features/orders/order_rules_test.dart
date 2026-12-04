@@ -55,6 +55,11 @@ void main() {
       ('ada akhiran tambahan', 'DX-20261023-007X', false),
       ('pemisah bukan tanda hubung', 'DX_20261023_007', false),
       ('kosong', '', false),
+      ('bulan 13 tidak ada', 'DX-20261399-001', false),
+      ('tanggal 31 November tidak ada', 'DX-20261131-001', false),
+      ('29 Februari tahun kabisat', 'DX-20280229-001', true),
+      ('29 Februari bukan tahun kabisat', 'DX-20260229-001', false),
+      ('urutan 000 tidak pernah dibuat', 'DX-20261023-000', false),
     ]) {
       test('$label -> ${expected ? 'valid' : 'tidak valid'}', () {
         expect(OrderIdRules.isValid(input), expected);

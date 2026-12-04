@@ -23,6 +23,8 @@ void main() {
       ('huruf beraksen unicode 40 karakter', 'é' * 40, null),
       ('huruf beraksen unicode 41 karakter', 'é' * 41, tooLongMessage),
       ('nama dengan spasi di tengah', 'Siti Nurhaliza', null),
+      ('emoji dihitung satu karakter, 40 emoji', '😀' * 40, null),
+      ('emoji dihitung satu karakter, 41 emoji', '😀' * 41, tooLongMessage),
     ]) {
       test('$label -> ${expected ?? 'valid'}', () {
         expect(Customer.validateName(input), expected);
@@ -50,6 +52,8 @@ void main() {
       ('dua @', 'budi@@mail.com', formatMessage),
       ('spasi di tengah', 'bu di@mail.com', formatMessage),
       ('titik di akhir tanpa TLD', 'budi@mail.', formatMessage),
+      ('titik ganda di domain', 'budi@mail..com', formatMessage),
+      ('domain diawali titik', 'budi@.mail.com', formatMessage),
       ('253 karakter (maks-1)', emailOfLength(253), null),
       ('254 karakter (batas atas)', emailOfLength(254), null),
       (
