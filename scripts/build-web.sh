@@ -14,7 +14,8 @@ cd "$(dirname "$0")/../apps/mobile"
 
 # --no-web-resources-cdn: CanvasKit disajikan sendiri, bukan skrip pihak ketiga.
 flutter build web --release --no-web-resources-cdn \
-  --base-href "$BASE_HREF" --dart-define=KDS_PIN="$KDS_PIN" \n  --dart-define=APP_ENV="${APP_ENV:-}"
+  --base-href "$BASE_HREF" --dart-define=KDS_PIN="$KDS_PIN" \
+  --dart-define=APP_ENV="${APP_ENV:-}"
 
 CSP="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' https://fonts.gstatic.com; connect-src 'self' https://fonts.gstatic.com; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'none'"
 
