@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'core/theme.dart';
 import 'features/auth/presentation/login_screen.dart';
 import 'features/auth/presentation/profile_screen.dart';
 import 'features/auth/state/session_provider.dart';
@@ -18,36 +19,14 @@ class DonburiXApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = ColorScheme.fromSeed(
-      seedColor: const Color(0xFFC44D29),
-      surface: const Color(0xFFFFF9F1),
-    );
     return MaterialApp(
       title: 'DonburiX • Racik Bowl',
       debugShowCheckedModeBanner: false,
-      theme: ThemeData(
-        useMaterial3: true,
-        colorScheme: scheme,
-        scaffoldBackgroundColor: const Color(0xFFFFF9F1),
-        inputDecorationTheme: InputDecorationTheme(
-          filled: true,
-          fillColor: Colors.white,
-          border: OutlineInputBorder(borderRadius: BorderRadius.circular(16)),
-          contentPadding: const EdgeInsets.all(16),
-        ),
-        filledButtonTheme: FilledButtonThemeData(
-          style: FilledButton.styleFrom(
-            minimumSize: const Size.fromHeight(54),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(16),
-            ),
-          ),
-        ),
-      ),
+      theme: buildTheme(),
       // Di layar lebar (desktop) konten tetap selebar ponsel/tablet.
       builder: (context, child) {
         final app = ColoredBox(
-          color: const Color(0xFFFFF9F1),
+          color: Palette.paper,
           child: Center(
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 720),

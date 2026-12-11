@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/theme.dart';
 import '../../auth/state/session_provider.dart';
 import '../../bowl_builder/domain/bowl_models.dart';
 import '../../bowl_builder/state/bowl_providers.dart';
@@ -130,7 +131,7 @@ class _OrdersScreenState extends ConsumerState<OrdersScreen> {
                     key: Key('order-${order.id}'),
                     margin: const EdgeInsets.only(bottom: 12),
                     child: ListTile(
-                      title: Text(order.displayId),
+                      title: Text(order.displayId, style: ticketStyle),
                       subtitle: Text(
                         '${order.customerName} · ${order.type.label} · ${order.totalPortions} porsi\n'
                         '${formatOrderTime(order.createdAt)}',

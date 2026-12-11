@@ -37,7 +37,7 @@ jobs:
       - run: flutter test
         working-directory: apps/mobile
       # PIN demo ini sengaja publik (lihat README). Bukan kredensial produksi.
-      - run: KDS_PIN=4826 BASE_HREF=/DonburiX/ scripts/build-web.sh
+      - run: APP_ENV=demo KDS_PIN=4826 BASE_HREF=/DonburiX/ scripts/build-web.sh
       # Tanpa Jekyll: Pages menyajikan file build apa adanya.
       - run: touch apps/mobile/build/web/.nojekyll
       - uses: JamesIves/github-pages-deploy-action@fa24774553152dd7873cd16ebd8d959b010c5445 # v4.9.0

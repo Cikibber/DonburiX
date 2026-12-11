@@ -510,15 +510,13 @@ class DemoBowlRepository implements BowlRepository {
       );
       throw OrderFailure(
         'Anda masih ${distance.round()} m dari gerai. '
-        'Dapur mulai menyiapkan saat Anda dalam radius '
+        'Tandai kedatangan saat Anda dalam radius '
         '${Geofence.radiusMeters.round()} m.',
       );
     }
-    // Freshness trigger: dapur mulai merakit saat pelanggan mendekat.
-    final updated = order.copyWith(
-      arrived: true,
-      status: OrderStatus.preparing,
-    );
+    // Hanya penanda untuk dapur; staf yang memindahkan ke "Disiapkan"
+    // (sama dengan aturan Firestore).
+    final updated = order.copyWith(arrived: true);
     _orders[index] = updated;
     _publish(updated);
     return updated;

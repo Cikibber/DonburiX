@@ -41,13 +41,24 @@ class ProfileScreen extends ConsumerWidget {
           const SizedBox(height: 24),
           OutlinedButton.icon(
             key: const Key('logout-button'),
-            onPressed: () {
+            onPressed: () async {
+              final messenger = ScaffoldMessenger.maybeOf(context);
               // Keranjang dan form milik akun lama tidak ikut terbawa.
               ref.invalidate(bowlBuilderProvider);
               ref.invalidate(checkoutFormProvider);
               ref.invalidate(homeTabProvider);
               ref.read(kdsAccessProvider.notifier).lock();
-              ref.read(sessionProvider.notifier).logout();
+              try {
+                await ref.read(sessionProvider.notifier).logout();
+              } on Exception {
+                messenger?.showSnackBar(
+                  const SnackBar(
+                    content: Text(
+                      'Gagal keluar. Periksa koneksi lalu coba lagi.',
+                    ),
+                  ),
+                );
+              }
             },
             icon: const Icon(Icons.logout),
             label: const Text('Keluar'),

@@ -25,7 +25,7 @@ void main() {
   ) async {
     final repository = ControlledBowlRepository();
     await load(tester, repository);
-    expect(find.text('Bowl Anda,\nrasa Anda.'), findsOneWidget);
+    expect(find.text('Racik bowl Anda'), findsOneWidget);
     await selectBowl(tester);
     expect(
       tester.widget<Text>(find.byKey(const Key('bowl-total'))).data,

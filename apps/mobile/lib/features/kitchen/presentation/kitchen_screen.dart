@@ -7,6 +7,8 @@ import '../../orders/domain/order_models.dart';
 import '../../orders/domain/order_rules.dart';
 import '../../orders/state/order_providers.dart';
 import '../state/kds_access.dart';
+import '../../../core/theme.dart';
+import '../../auth/state/session_provider.dart';
 
 /// Kitchen Display System: antrean aktif dan stok bahan untuk staf dapur.
 class KitchenScreen extends ConsumerWidget {
@@ -14,9 +16,73 @@ class KitchenScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    return ref.watch(kdsAccessProvider).unlocked
-        ? const _KitchenBoard()
-        : const _KdsGate();
+    if (ref.watch(authGatewayProvider) == null) {
+      return ref.watch(kdsAccessProvider).unlocked
+          ? const _KitchenBoard()
+          : const _KdsGate();
+    }
+    // Firebase: staff = Google account listed in admins/{uid}; the rules
+    // enforce the same list, this only hides the screen.
+    return ref
+        .watch(isStaffProvider)
+        .when(
+          loading: () => const _KdsMessage(
+            key: Key('kds-checking'),
+            message: 'Memeriksa akses staf…',
+            loading: true,
+          ),
+          error: (_, _) => _KdsMessage(
+            message: 'Akses staf belum dapat diperiksa. Periksa koneksi.',
+            tone: NoticeTone.error,
+            onRetry: () => ref.invalidate(isStaffProvider),
+          ),
+          data: (staff) => staff
+              ? const _KitchenBoard(lockable: false)
+              : const _KdsMessage(
+                  key: Key('kds-denied'),
+                  message:
+                      'Layar dapur khusus staf. Minta pemilik toko '
+                      'menambahkan akun Google Anda sebagai staf.',
+                  tone: NoticeTone.waiting,
+                  icon: Icons.lock_outline,
+                ),
+        );
+  }
+}
+
+class _KdsMessage extends StatelessWidget {
+  const _KdsMessage({
+    super.key,
+    required this.message,
+    this.tone = NoticeTone.info,
+    this.icon,
+    this.loading = false,
+    this.onRetry,
+  });
+
+  final String message;
+  final NoticeTone tone;
+  final IconData? icon;
+  final bool loading;
+  final VoidCallback? onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('DAPUR')),
+      body: ListView(
+        padding: const EdgeInsets.all(Space.lg),
+        children: [
+          if (loading) const LinearProgressIndicator(),
+          if (loading) const SizedBox(height: Space.md),
+          Notice(message: message, tone: tone, icon: icon),
+          if (onRetry != null) ...[
+            const SizedBox(height: Space.md),
+            OutlinedButton(onPressed: onRetry, child: const Text('Coba Lagi')),
+          ],
+        ],
+      ),
+    );
   }
 }
 
@@ -46,7 +112,7 @@ class _KdsGateState extends ConsumerState<_KdsGate> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Dapur (KDS)')),
+      appBar: AppBar(title: const Text('DAPUR')),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(20, 16, 20, 40),
         children: [
@@ -77,7 +143,10 @@ class _KdsGateState extends ConsumerState<_KdsGate> {
 }
 
 class _KitchenBoard extends ConsumerWidget {
-  const _KitchenBoard();
+  const _KitchenBoard({this.lockable = true});
+
+  /// PIN mode can be locked again; staff accounts stay signed in.
+  final bool lockable;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -98,18 +167,24 @@ class _KitchenBoard extends ConsumerWidget {
     final repository = ref.read(bowlRepositoryProvider);
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Dapur (KDS)'),
+        title: const Text('DAPUR'),
         actions: [
-          IconButton(
-            key: const Key('kds-lock'),
-            tooltip: 'Kunci layar dapur',
-            onPressed: () => ref.read(kdsAccessProvider.notifier).lock(),
-            icon: const Icon(Icons.lock_outline),
-          ),
+          if (lockable)
+            IconButton(
+              key: const Key('kds-lock'),
+              tooltip: 'Kunci layar dapur',
+              onPressed: () => ref.read(kdsAccessProvider.notifier).lock(),
+              icon: const Icon(Icons.lock_outline),
+            ),
         ],
       ),
       body: ListView(
-        padding: const EdgeInsets.fromLTRB(20, 16, 20, 40),
+        padding: const EdgeInsets.fromLTRB(
+          Space.md,
+          Space.sm,
+          Space.md,
+          Space.xl,
+        ),
         children: [
           _heading(context, 'Antrean aktif'),
           ...orders.when(
@@ -117,10 +192,11 @@ class _KitchenBoard extends ConsumerWidget {
               Center(child: CircularProgressIndicator(key: Key('kds-loading'))),
             ],
             error: (error, _) => [
-              Text(
-                error is OrderFailure
+              Notice(
+                message: error is OrderFailure
                     ? error.message
                     : 'Antrean belum dapat dimuat.',
+                tone: NoticeTone.error,
               ),
               TextButton(
                 onPressed: () => ref.invalidate(kitchenOrdersProvider),
@@ -138,9 +214,9 @@ class _KitchenBoard extends ConsumerWidget {
                   .toList();
               if (active.isEmpty) {
                 return const [
-                  Padding(
-                    padding: EdgeInsets.symmetric(vertical: 16),
-                    child: Text('Tidak ada pesanan aktif.'),
+                  Notice(
+                    message: 'Tidak ada pesanan aktif.',
+                    icon: Icons.check,
                   ),
                 ];
               }
@@ -154,29 +230,24 @@ class _KitchenBoard extends ConsumerWidget {
               ];
             },
           ),
-          const SizedBox(height: 24),
+          const SizedBox(height: Space.lg),
           _heading(context, 'Stok bahan'),
           ...catalog.when(
             loading: () => const [LinearProgressIndicator()],
-            error: (_, _) => [const Text('Stok belum dapat dimuat.')],
+            error: (_, _) => const [
+              Notice(
+                message: 'Stok belum dapat dimuat.',
+                tone: NoticeTone.error,
+              ),
+            ],
             data: (ingredients) => [
               for (final item in ingredients)
-                ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  title: Text(item.name),
-                  subtitle: Text(
-                    item.availableStock == 0
-                        ? '${item.category.label} · Habis'
-                        : '${item.category.label} · ${item.availableStock} porsi',
-                  ),
-                  trailing: OutlinedButton(
-                    key: Key('kds-restock-${item.id}'),
-                    onPressed: () => run(() async {
-                      await repository.restock(item.id, 5);
-                      ref.invalidate(ingredientCatalogProvider);
-                    }),
-                    child: const Text('+5'),
-                  ),
+                _StockRow(
+                  item: item,
+                  onRestock: () => run(() async {
+                    await repository.restock(item.id, 5);
+                    ref.invalidate(ingredientCatalogProvider);
+                  }),
                 ),
             ],
           ),
@@ -186,14 +257,67 @@ class _KitchenBoard extends ConsumerWidget {
   }
 
   Widget _heading(BuildContext context, String text) => Padding(
-    padding: const EdgeInsets.only(bottom: 8),
+    padding: const EdgeInsets.only(bottom: Space.sm, top: Space.sm),
     child: Text(
-      text,
-      style: Theme.of(
-        context,
-      ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
+      text.toUpperCase(),
+      style: const TextStyle(
+        fontSize: 12,
+        letterSpacing: 1.5,
+        fontWeight: FontWeight.w800,
+        color: Palette.inkSoft,
+      ),
     ),
   );
+}
+
+class _StockRow extends StatelessWidget {
+  const _StockRow({required this.item, required this.onRestock});
+
+  final Ingredient item;
+  final VoidCallback onRestock;
+
+  @override
+  Widget build(BuildContext context) {
+    final low = item.availableStock <= 5;
+    return Container(
+      padding: const EdgeInsets.symmetric(vertical: Space.sm),
+      decoration: const BoxDecoration(
+        border: Border(bottom: BorderSide(color: Palette.line)),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  item.name,
+                  style: const TextStyle(fontWeight: FontWeight.w600),
+                ),
+                Text(
+                  item.category.label,
+                  style: const TextStyle(fontSize: 12, color: Palette.inkSoft),
+                ),
+              ],
+            ),
+          ),
+          Text(
+            item.availableStock == 0 ? 'Habis' : '${item.availableStock} porsi',
+            style: TextStyle(
+              fontWeight: FontWeight.w700,
+              color: low ? Palette.chili : Palette.ink,
+            ),
+          ),
+          const SizedBox(width: Space.md),
+          OutlinedButton(
+            key: Key('kds-restock-${item.id}'),
+            onPressed: onRestock,
+            child: const Text('+5'),
+          ),
+        ],
+      ),
+    );
+  }
 }
 
 class _KitchenOrderCard extends StatelessWidget {
@@ -202,72 +326,128 @@ class _KitchenOrderCard extends StatelessWidget {
   final Order order;
   final VoidCallback onAdvance;
 
+  static Color _stripe(OrderStatus status) => switch (status) {
+    OrderStatus.placed => Palette.yolk,
+    OrderStatus.preparing => Palette.chili,
+    OrderStatus.ready => Palette.nori,
+    OrderStatus.completed => Palette.line,
+  };
+
   @override
   Widget build(BuildContext context) {
     final next = OrderStatusFlow.next(order.status);
+    final waitingPickup = order.type == OrderType.takeaway;
     return Card(
       key: Key('kds-order-${order.id}'),
-      margin: const EdgeInsets.only(bottom: 12),
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+      margin: const EdgeInsets.only(bottom: Space.md),
+      clipBehavior: Clip.antiAlias,
+      child: IntrinsicHeight(
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    order.displayId,
-                    style: Theme.of(context).textTheme.titleMedium,
-                  ),
-                ),
-                Chip(label: Text(order.status.label)),
-              ],
-            ),
-            Text(
-              '${order.customerName} · ${order.type.label} · '
-              '${order.totalPortions} porsi · ${OrderEta.label(order.estimatedMinutes)}\n'
-              'Dipesan ${formatOrderTime(order.createdAt)}',
-            ),
-            if (order.type == OrderType.takeaway)
-              Padding(
-                padding: const EdgeInsets.only(top: 4),
-                child: Row(
+            Container(width: 6, color: _stripe(order.status)),
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.all(Space.md),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Icon(
-                      order.arrived ? Icons.near_me : Icons.schedule,
-                      size: 16,
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            order.displayId,
+                            style: ticketStyle.copyWith(fontSize: 15),
+                          ),
+                        ),
+                        Text(
+                          order.status.label,
+                          style: const TextStyle(
+                            fontWeight: FontWeight.w700,
+                            fontSize: 13,
+                          ),
+                        ),
+                      ],
                     ),
-                    const SizedBox(width: 6),
+                    const SizedBox(height: Space.xs),
                     Text(
-                      order.arrived
-                          ? 'Pelanggan sudah tiba'
-                          : 'Menunggu kedatangan',
+                      '${order.customerName} · ${order.type.label} · '
+                      '${order.totalPortions} porsi · ${OrderEta.label(order.estimatedMinutes)}\n'
+                      'Dipesan ${formatOrderTime(order.createdAt)}',
+                      style: const TextStyle(
+                        color: Palette.inkSoft,
+                        fontSize: 13,
+                      ),
                     ),
+                    if (waitingPickup) ...[
+                      const SizedBox(height: Space.sm),
+                      _ArrivalBadge(arrived: order.arrived),
+                    ],
+                    const SizedBox(height: Space.sm),
+                    for (final entry in order.items)
+                      Padding(
+                        padding: const EdgeInsets.only(top: Space.xs),
+                        child: Text(
+                          '${entry.bowl.quantity}× ${entry.bowl.ingredients.map((item) => item.name).join(' · ')}'
+                          '${entry.bowl.note.isEmpty ? '' : '\nCatatan: ${entry.bowl.note}'}',
+                          style: const TextStyle(fontWeight: FontWeight.w600),
+                        ),
+                      ),
+                    if (next != null) ...[
+                      const SizedBox(height: Space.md),
+                      FilledButton(
+                        key: Key('kds-advance-${order.id}'),
+                        onPressed: onAdvance,
+                        child: Text(switch (next) {
+                          OrderStatus.preparing => 'Mulai Siapkan',
+                          OrderStatus.ready => 'Tandai Siap Diambil',
+                          OrderStatus.completed => 'Selesaikan (Diambil)',
+                          OrderStatus.placed => next.label,
+                        }),
+                      ),
+                    ],
                   ],
                 ),
               ),
-            const SizedBox(height: 8),
-            for (final entry in order.items)
-              Text(
-                '${entry.bowl.quantity}× ${entry.bowl.ingredients.map((item) => item.name).join(' · ')}'
-                '${entry.bowl.note.isEmpty ? '' : '\nCatatan: ${entry.bowl.note}'}',
-              ),
-            if (next != null) ...[
-              const SizedBox(height: 12),
-              FilledButton(
-                key: Key('kds-advance-${order.id}'),
-                onPressed: onAdvance,
-                child: Text(switch (next) {
-                  OrderStatus.preparing => 'Mulai Siapkan',
-                  OrderStatus.ready => 'Tandai Siap Diambil',
-                  OrderStatus.completed => 'Selesaikan (Diambil)',
-                  OrderStatus.placed => next.label,
-                }),
-              ),
-            ],
+            ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+class _ArrivalBadge extends StatelessWidget {
+  const _ArrivalBadge({required this.arrived});
+
+  final bool arrived;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      decoration: BoxDecoration(
+        color: arrived ? Palette.nori : Palette.yolkWash,
+        borderRadius: BorderRadius.circular(999),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(
+            arrived ? Icons.near_me : Icons.schedule,
+            size: 14,
+            color: arrived ? Colors.white : Palette.ink,
+          ),
+          const SizedBox(width: 6),
+          Text(
+            arrived ? 'Pelanggan sudah tiba' : 'Menunggu kedatangan',
+            style: TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w700,
+              color: arrived ? Colors.white : Palette.ink,
+            ),
+          ),
+        ],
       ),
     );
   }

@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/preferences.dart';
 import '../../../core/security_log.dart';
+import '../domain/auth_gateway.dart';
 import '../domain/customer.dart';
 
 final sessionProvider = NotifierProvider<SessionNotifier, Customer?>(
@@ -15,7 +16,16 @@ final sessionProvider = NotifierProvider<SessionNotifier, Customer?>(
 /// terlihat (#17). Null berarti tidak dibaca ulang (mis. test).
 final sessionSyncIntervalProvider = Provider<Duration?>((ref) => null);
 
-/// Login pelanggan lokal (simulasi Firebase Auth, tanpa kata sandi).
+/// Login Google lewat Firebase. Null = mode demo (login lokal di bawah).
+final authGatewayProvider = Provider<AuthGateway?>((ref) => null);
+
+/// Pengguna yang masuk tercantum di `admins/{uid}` (staf dapur).
+final isStaffProvider = FutureProvider<bool>((ref) async {
+  ref.watch(sessionProvider);
+  return await ref.watch(authGatewayProvider)?.isStaff() ?? false;
+});
+
+/// Sesi pelanggan: dari Firebase Auth bila ada, selain itu login lokal demo.
 class SessionNotifier extends Notifier<Customer?> {
   static const storageKey = 'donburix.session.v1';
 
@@ -24,6 +34,12 @@ class SessionNotifier extends Notifier<Customer?> {
 
   @override
   Customer? build() {
+    final gateway = ref.watch(authGatewayProvider);
+    if (gateway != null) {
+      final sub = gateway.changes.listen((customer) => state = customer);
+      ref.onDispose(sub.cancel);
+      return gateway.current;
+    }
     final prefs = ref.watch(sharedPreferencesProvider);
     final interval = ref.watch(sessionSyncIntervalProvider);
     if (prefs != null && interval != null) {
@@ -75,7 +91,14 @@ class SessionNotifier extends Notifier<Customer?> {
     return null;
   }
 
-  void logout() {
+  Future<void> logout() async {
+    final gateway = ref.read(authGatewayProvider);
+    if (gateway != null) {
+      // The auth stream clears the session once Firebase has signed out.
+      await gateway.signOut();
+      state = null;
+      return;
+    }
     ref.read(sharedPreferencesProvider)?.remove(storageKey);
     _lastRaw = null;
     state = null;

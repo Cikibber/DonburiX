@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/theme.dart';
 import '../../bowl_builder/domain/bowl_models.dart';
 import '../../bowl_builder/state/bowl_providers.dart';
 import '../domain/order_models.dart';
@@ -104,7 +105,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                 Container(
                   padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFF1E6D6),
+                    color: Palette.paperDeep,
                     borderRadius: BorderRadius.circular(12),
                   ),
                   child: const Row(
@@ -128,7 +129,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                       width: double.infinity,
                       padding: const EdgeInsets.all(16),
                       decoration: BoxDecoration(
-                        color: const Color(0xFFFCE5DF),
+                        color: Palette.chiliWash,
                         borderRadius: BorderRadius.circular(12),
                       ),
                       child: Text(

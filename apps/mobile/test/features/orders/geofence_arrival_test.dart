@@ -39,15 +39,22 @@ void main() {
     expect(Geofence.contains(Geofence.demoFar), isFalse);
   });
 
-  test('P7 geofence AC3: tiba di radius memicu status Disiapkan', () async {
-    final repository = DemoBowlRepository();
-    final order = await repository.createOrder(_checkout(OrderType.takeaway));
+  test(
+    'P7 geofence AC3: tiba di radius menandai pesanan, status menunggu dapur',
+    () async {
+      final repository = DemoBowlRepository();
+      final order = await repository.createOrder(_checkout(OrderType.takeaway));
 
-    final arrived = await repository.markArrived(order.id, Geofence.demoNearby);
+      final arrived = await repository.markArrived(
+        order.id,
+        Geofence.demoNearby,
+      );
 
-    expect(arrived.arrived, isTrue);
-    expect(arrived.status, OrderStatus.preparing);
-  });
+      expect(arrived.arrived, isTrue);
+      // Staf dapur yang memindahkan ke Disiapkan (temuan keamanan #3).
+      expect(arrived.status, OrderStatus.placed);
+    },
+  );
 
   test('P7 geofence AC4: di luar radius ditolak, status tetap', () async {
     final repository = DemoBowlRepository();

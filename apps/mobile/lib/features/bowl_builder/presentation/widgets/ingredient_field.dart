@@ -2,10 +2,12 @@ import 'package:flutter/material.dart';
 
 import '../../domain/bowl_models.dart';
 import '../../domain/bowl_validation.dart';
+import '../../../../core/theme.dart';
 
 class IngredientField extends StatelessWidget {
   const IngredientField({
     super.key,
+    this.step,
     required this.category,
     required this.ingredients,
     required this.selectedId,
@@ -14,6 +16,8 @@ class IngredientField extends StatelessWidget {
     required this.onSelected,
   });
 
+  /// Position in the 1–4 recipe, shown as a numbered stamp.
+  final int? step;
   final IngredientCategory category;
   final List<Ingredient> ingredients;
   final String? selectedId;
@@ -34,14 +38,42 @@ class IngredientField extends StatelessWidget {
       builder: (field) => Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            category.label,
-            style: Theme.of(
-              context,
-            ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
+          Row(
+            children: [
+              if (step != null) ...[
+                Container(
+                  width: 26,
+                  height: 26,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: selected == null ? Colors.transparent : Palette.ink,
+                    border: Border.all(color: Palette.ink, width: 1.5),
+                    borderRadius: BorderRadius.circular(6),
+                  ),
+                  child: Text(
+                    '$step',
+                    style: ticketStyle.copyWith(
+                      fontSize: 13,
+                      letterSpacing: 0,
+                      color: selected == null ? Palette.ink : Colors.white,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: Space.sm + 2),
+              ],
+              Text(
+                category.label,
+                style: Theme.of(
+                  context,
+                ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800),
+              ),
+            ],
           ),
-          const SizedBox(height: 4),
-          Text(category.hint, style: Theme.of(context).textTheme.bodySmall),
+          const SizedBox(height: Space.xs),
+          Text(
+            category.hint,
+            style: const TextStyle(fontSize: 13, color: Palette.inkSoft),
+          ),
           const SizedBox(height: 10),
           Wrap(
             spacing: 8,

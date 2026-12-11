@@ -149,11 +149,11 @@ Jalankan dari root repo:
 
 ```sh
 # Web release dengan CSP, hasil di apps/mobile/build/web
-KDS_PIN=4826 BASE_HREF=/ ./scripts/build-web.sh
+APP_ENV=demo KDS_PIN=4826 BASE_HREF=/ ./scripts/build-web.sh
 python -m http.server 8080 --directory apps/mobile/build/web
 
 # APK demo
-cd apps/mobile && flutter build apk --release --dart-define=KDS_PIN=4826
+cd apps/mobile && flutter build apk --release --dart-define=KDS_PIN=4826 --dart-define=APP_ENV=demo
 ```
 
 Deployment ke GitHub Pages berjalan otomatis lewat

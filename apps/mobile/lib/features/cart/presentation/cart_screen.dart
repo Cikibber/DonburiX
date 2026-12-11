@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/theme.dart';
 import '../../bowl_builder/domain/bowl_models.dart';
 import '../../bowl_builder/state/bowl_providers.dart';
 import '../../orders/domain/order_models.dart';
@@ -29,7 +30,7 @@ class CartScreen extends ConsumerWidget {
                       width: double.infinity,
                       padding: const EdgeInsets.all(16),
                       decoration: BoxDecoration(
-                        color: const Color(0xFFFCE5DF),
+                        color: Palette.chiliWash,
                         borderRadius: BorderRadius.circular(12),
                       ),
                       child: Text(
@@ -60,7 +61,7 @@ class CartScreen extends ConsumerWidget {
                 Container(
                   padding: const EdgeInsets.all(20),
                   decoration: BoxDecoration(
-                    color: const Color(0xFF272A21),
+                    color: Palette.ink,
                     borderRadius: BorderRadius.circular(20),
                   ),
                   child: Row(

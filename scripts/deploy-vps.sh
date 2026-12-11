@@ -14,7 +14,7 @@ TARGET="$DEPLOY_USER@$DEPLOY_HOST"
 cd "$(dirname "$0")/.."
 
 if [ "${SKIP_BUILD:-0}" != 1 ]; then
-  KDS_PIN="$KDS_PIN" BASE_HREF=/DonburiX/ bash scripts/build-web.sh
+  APP_ENV="${APP_ENV:-demo}" KDS_PIN="$KDS_PIN" BASE_HREF=/DonburiX/ bash scripts/build-web.sh
 fi
 
 ARCHIVE="$(mktemp)"

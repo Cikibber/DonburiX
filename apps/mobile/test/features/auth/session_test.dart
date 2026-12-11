@@ -82,6 +82,6 @@ void main() {
     await tester.tap(find.byKey(const Key('login-submit')));
     await tester.pumpAndSettle();
 
-    expect(find.text('Bowl Anda,\nrasa Anda.'), findsOneWidget);
+    expect(find.text('Racik bowl Anda'), findsOneWidget);
   });
 }

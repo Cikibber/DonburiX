@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/theme.dart';
 import '../../auth/state/session_provider.dart';
 import '../../bowl_builder/domain/bowl_models.dart';
 import '../../bowl_builder/state/bowl_providers.dart';
@@ -77,7 +78,7 @@ class OrderDetailScreen extends ConsumerWidget {
     }
 
     return Scaffold(
-      appBar: AppBar(title: Text(live.displayId)),
+      appBar: AppBar(title: Text(live.displayId, style: ticketStyle)),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(20, 16, 20, 40),
         children: [
@@ -114,7 +115,7 @@ class OrderDetailScreen extends ConsumerWidget {
                 key: const Key('order-cancelled-banner'),
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFFCE5DF),
+                  color: Palette.chiliWash,
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: const Text('Pesanan dibatalkan. Stok dikembalikan.'),
@@ -148,7 +149,7 @@ class OrderDetailScreen extends ConsumerWidget {
             if (live.arrived)
               const Text(
                 key: Key('arrival-confirmed'),
-                'Kedatangan terdeteksi dalam radius 500 m gerai.',
+                'Kedatangan tercatat. Dapur sudah melihat Anda di antrean.',
               ),
             if (OrderCancellation.canCancel(live)) ...[
               const SizedBox(height: 12),
@@ -161,8 +162,8 @@ class OrderDetailScreen extends ConsumerWidget {
             ],
             const SizedBox(height: 16),
             const Text(
-              'Status mengikuti layar dapur secara otomatis. Untuk takeaway, dapur mulai merakit saat Anda berada dalam radius 500 m.',
-              style: TextStyle(fontSize: 12, color: Colors.black54),
+              'Status mengikuti layar dapur secara otomatis. Untuk takeaway, tekan "Saya Sudah Tiba" saat Anda dalam radius 500 m.',
+              style: TextStyle(fontSize: 12, color: Palette.inkSoft),
             ),
           ],
           const SizedBox(height: 24),

@@ -7,6 +7,8 @@ import '../state/bowl_providers.dart';
 import '../../cart/presentation/cart_screen.dart';
 import 'widgets/feature_message.dart';
 import 'widgets/ingredient_field.dart';
+import '../../../core/theme.dart';
+import '../../auth/state/session_provider.dart';
 
 class BowlBuilderScreen extends ConsumerStatefulWidget {
   const BowlBuilderScreen({super.key});
@@ -28,11 +30,7 @@ class _BowlBuilderScreenState extends ConsumerState<BowlBuilderScreen> {
     );
     return Scaffold(
       appBar: AppBar(
-        backgroundColor: const Color(0xFFFFF9F1),
-        title: const Text(
-          'DONBURI X',
-          style: TextStyle(fontWeight: FontWeight.w900, letterSpacing: 2),
-        ),
+        title: const Text('DONBURI X', style: ticketStyle),
         actions: [
           TextButton.icon(
             key: const Key('cart-button'),
@@ -99,48 +97,24 @@ class _BowlBuilderScreenState extends ConsumerState<BowlBuilderScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
-                  'DIRACIK ANDA. DISIAPKAN SEGAR.',
-                  style: TextStyle(
-                    fontSize: 11,
-                    letterSpacing: 2,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                const SizedBox(height: 10),
                 Text(
-                  'Bowl Anda,\nrasa Anda.',
-                  style: Theme.of(context).textTheme.displaySmall?.copyWith(
+                  'Racik bowl Anda',
+                  style: Theme.of(context).textTheme.headlineSmall?.copyWith(
                     fontWeight: FontWeight.w900,
                   ),
                 ),
-                const SizedBox(height: 12),
-                const Text(
-                  'Pilih empat komponen favorit. Kami menyiapkannya ketika Anda tiba.',
+                const SizedBox(height: Space.xs),
+                Text(
+                  ref.watch(authGatewayProvider) == null
+                      ? 'Mode demo: pesanan tersimpan di perangkat ini.'
+                      : 'Satu dari tiap kategori. Stok diperbarui langsung dari dapur.',
+                  style: const TextStyle(color: Palette.inkSoft),
                 ),
-                const SizedBox(height: 16),
-                Container(
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFF1E6D6),
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: const Row(
-                    children: [
-                      Icon(Icons.science_outlined, size: 20),
-                      SizedBox(width: 10),
-                      Expanded(
-                        child: Text(
-                          'Pesanan tersimpan di perangkat dan langsung tampil di layar Dapur.',
-                          style: TextStyle(fontSize: 12),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 28),
-                for (final category in IngredientCategory.values) ...[
+                const SizedBox(height: Space.lg),
+                for (final (step, category)
+                    in IngredientCategory.values.indexed) ...[
                   IngredientField(
+                    step: step + 1,
                     category: category,
                     ingredients: ingredients,
                     selectedId: builder.selectedIds[category],
@@ -183,15 +157,15 @@ class _BowlBuilderScreenState extends ConsumerState<BowlBuilderScreen> {
                 Container(
                   padding: const EdgeInsets.all(20),
                   decoration: BoxDecoration(
-                    color: const Color(0xFF272A21),
-                    borderRadius: BorderRadius.circular(20),
+                    color: Palette.ink,
+                    borderRadius: BorderRadius.circular(Space.radius),
                   ),
                   child: Row(
                     children: [
                       const Expanded(
                         child: Text(
                           'Total racikan',
-                          style: TextStyle(color: Colors.white70),
+                          style: TextStyle(color: Color(0xFFD9CFC2)),
                         ),
                       ),
                       Text(
@@ -234,8 +208,8 @@ class _BowlBuilderScreenState extends ConsumerState<BowlBuilderScreen> {
                 ),
                 const SizedBox(height: 12),
                 const Text(
-                  'Stok belum dipesan pada tahap keranjang. Validasi ulang dan reservasi dilakukan saat checkout.',
-                  style: TextStyle(fontSize: 12, color: Colors.black54),
+                  'Stok baru dipotong saat checkout, jadi keranjang bisa diubah kapan saja.',
+                  style: TextStyle(fontSize: 12, color: Palette.inkSoft),
                 ),
               ],
             ),
@@ -246,21 +220,11 @@ class _BowlBuilderScreenState extends ConsumerState<BowlBuilderScreen> {
   }
 
   Widget _feedback(String message, bool isError) => Padding(
-    padding: const EdgeInsets.only(bottom: 16),
-    child: Semantics(
-      liveRegion: true,
-      child: Container(
-        width: double.infinity,
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          color: isError ? const Color(0xFFFCE5DF) : const Color(0xFFE4EEDC),
-          borderRadius: BorderRadius.circular(12),
-        ),
-        child: Text(
-          message,
-          key: Key(isError ? 'submit-error' : 'submit-success'),
-        ),
-      ),
+    padding: const EdgeInsets.only(bottom: Space.md),
+    child: Notice(
+      key: Key(isError ? 'submit-error' : 'submit-success'),
+      message: message,
+      tone: isError ? NoticeTone.error : NoticeTone.success,
     ),
   );
 }

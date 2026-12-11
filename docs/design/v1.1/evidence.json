@@ -1,0 +1,68 @@
+{
+  "contract": "docs/design/v1.1/CONTRACT.md — Warm warung: soy-ink on rice paper, one chili action per screen, nori = success, yolk = waiting; Order numbers (DX-YYYYMMDD-NNN) and the wordmark set as stamped monospace tickets; kitchen cards carry a status colour strip",
+  "targetViewports": [
+    "390x844",
+    "1440x900"
+  ],
+  "accessibility": {
+    "status": "pass",
+    "evidence": "Rendered with Flutter semantics enabled: textboxes 'Nama', 'Email', 'PIN staf' and buttons 'Masuk', 'Buka Layar Dapur' are exposed by role and name (Playwright getByRole found them). Chips and buttons are at least 48 px tall. Ink #1F1A17 on paper #FAF6EE and white on chili #B8361E are both above 4.5:1. Error and success notices are Semantics liveRegion. Out-of-stock chips are disabled and say 'Habis' in text, not colour alone."
+  },
+  "responsive": {
+    "status": "pass",
+    "evidence": "390x844: the builder chips wrap to new rows (Protein shows 3 rows), no horizontal overflow, and the bottom nav stays fixed. 1440x900: content centred at a 720 px max width, chips on one row, inputs full width inside the column. Known issue: the DEMO/STAGING corner banner overlaps the end of the 'Keranjang (0)' label at 390 px. The label stays readable and tappable; the banner appears in non-production builds only."
+  },
+  "contentStates": {
+    "loading": {
+      "status": "pass",
+      "evidence": "Widget-tested, not rendered: the catalogue FeatureMessage with spinner ('Menyiapkan pilihan bahan…'), kds-loading in the kitchen queue, and kds-checking ('Memeriksa akses staf…') while the staff check runs (test/features/auth/firebase_mode_test.dart and the existing builder tests)."
+    },
+    "empty": {
+      "status": "pass",
+      "evidence": "Widget-tested, not rendered: an empty catalogue shows 'Belum ada pilihan bahan' with 'Muat Ulang'; an empty kitchen queue shows the Notice 'Tidak ada pesanan aktif.'"
+    },
+    "error": {
+      "status": "pass",
+      "evidence": "Rendered: login with a bad email shows the inline red 'Format email tidak valid.' (an earlier capture); a wrong PIN shows 'PIN salah.' (kitchen-390x844.png). Widget-tested: a Google sign-in failure shows the login-error Notice and the button stays available."
+    },
+    "partial": {
+      "status": "pass",
+      "evidence": "Rendered: builder-390x844.png shows 'Sapi yakiniku · Habis' disabled while the other proteins stay selectable. The Firestore repository rejects checkout if stock ran out after the item went into the cart, and writes nothing (repository test 'not enough stock')."
+    },
+    "success": {
+      "status": "pass",
+      "evidence": "Widget-tested: submit-success Notice after adding to cart; Google sign-in lands on 'Racik bowl Anda'; after 'Saya Sudah Tiba' the order shows arrival-confirmed and stays 'Dipesan' for the kitchen."
+    },
+    "permission": {
+      "status": "pass",
+      "evidence": "Rendered: the demo kitchen PIN gate (kitchen-390x844.png). Widget-tested for Firebase: a non-staff Google account sees kds-denied ('Layar dapur khusus staf…') and no PIN field; a staff account sees the board without a lock. Firestore rules enforce the same admins/{uid} list."
+    }
+  },
+  "renderedEvidence": [
+    {
+      "viewport": "390x844",
+      "artifact": "login-390x844.png",
+      "observation": "Ticket wordmark, two-line headline, demo form, info Notice; one chili button."
+    },
+    {
+      "viewport": "390x844",
+      "artifact": "builder-390x844.png",
+      "observation": "Numbered steps 1-4 with ink stamps; chips wrap; out-of-stock chip disabled; bottom nav fixed."
+    },
+    {
+      "viewport": "390x844",
+      "artifact": "kitchen-390x844.png",
+      "observation": "PIN gate showing the error state 'PIN salah.' The kitchen board itself was not captured: the PIN text entry was flaky under Playwright, so the board is covered by widget tests only."
+    },
+    {
+      "viewport": "1440x900",
+      "artifact": "login-1440x900.png",
+      "observation": "Login column capped at 440 px and centred."
+    },
+    {
+      "viewport": "1440x900",
+      "artifact": "builder-1440x900.png",
+      "observation": "720 px centred column; chips on one row; inputs full width."
+    }
+  ]
+}

@@ -103,7 +103,7 @@ void main() {
     expect(catalog.firstWhere((item) => item.id == 'beef').availableStock, 5);
   });
 
-  testWidgets('P7 geofence AC6: tombol Saya Sudah Tiba memicu persiapan', (
+  testWidgets('P7 geofence AC6: tombol Saya Sudah Tiba menandai kedatangan', (
     tester,
   ) async {
     final repository = DemoBowlRepository();
@@ -118,7 +118,8 @@ void main() {
     await tester.tap(find.byKey(const Key('arrival-button')));
     await tester.pumpAndSettle();
 
-    expect(find.text('Status: Disiapkan'), findsOneWidget);
+    expect(find.byKey(const Key('arrival-confirmed')), findsOneWidget);
+    expect(find.text('Status: Dipesan'), findsOneWidget);
     expect(find.byKey(const Key('arrival-button')), findsNothing);
   });
 
