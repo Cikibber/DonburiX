@@ -1,0 +1,16 @@
+# Extends the default gitleaks rules (loaded automatically from the repo root).
+[extend]
+useDefault = true
+
+# Firebase client API keys identify a project; they are not secrets. They ship
+# in every app build, and access is controlled by Firestore rules.
+# Only these four exact keys are allowed, so a new key still fails the scan.
+[[allowlists]]
+description = "Public Firebase client keys in firebase_options.dart"
+regexTarget = "match"
+regexes = [
+  '''AIzaSyAAlhT_db4LUQGFhaLSCOwzaLQqNnwJHiw''',
+  '''AIzaSyBRnDZ20hxVG58VhTOV8ru6JxabVVSOBko''',
+  '''AIzaSyBK0v2wpWS1j0R_ZSXKIah88nSEB8OHihM''',
+  '''AIzaSyCiy_L1nZCtixAKVj4yzd1CuJ1fzUilvgU''',
+]
