@@ -24,19 +24,18 @@ class OrderDetailScreen extends ConsumerWidget {
     final actorEmail = ref.read(sessionProvider)?.email ?? '';
 
     void toast(String message) {
-      messenger?.showSnackBar(SnackBar(content: Text(message)));
+      messenger
+        ?..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(content: Text(message)));
     }
 
     Future<void> arrive() async {
       try {
-        await ref
-            .read(bowlRepositoryProvider)
-            .markArrived(
-              live.id,
-              ref.read(customerLocationProvider),
-              actorEmail: actorEmail,
-            );
-        toast('Kedatangan terdeteksi. Dapur mulai menyiapkan pesanan.');
+        final repository = ref.read(bowlRepositoryProvider);
+        toast('Memeriksa lokasi Anda…');
+        final location = await ref.read(customerLocationProvider)();
+        await repository.markArrived(live.id, location, actorEmail: actorEmail);
+        toast('Kedatangan terdeteksi. Dapur sudah diberi tahu.');
       } on OrderFailure catch (error) {
         toast(error.message);
       }
@@ -140,12 +139,7 @@ class OrderDetailScreen extends ConsumerWidget {
             if (live.type == OrderType.takeaway &&
                 !live.arrived &&
                 live.status == OrderStatus.placed)
-              FilledButton.icon(
-                key: const Key('arrival-button'),
-                onPressed: arrive,
-                icon: const Icon(Icons.near_me_outlined),
-                label: const Text('Saya Sudah Tiba'),
-              ),
+              _ArrivalButton(onArrive: arrive),
             if (live.arrived)
               const Text(
                 key: Key('arrival-confirmed'),
@@ -238,4 +232,36 @@ class _TimelineTile extends StatelessWidget {
       ],
     );
   }
+}
+
+/// Nonaktif selama lokasi dibaca, agar ketukan ganda tidak memunculkan error
+/// setelah kedatangan sudah tercatat.
+class _ArrivalButton extends StatefulWidget {
+  const _ArrivalButton({required this.onArrive});
+
+  final Future<void> Function() onArrive;
+
+  @override
+  State<_ArrivalButton> createState() => _ArrivalButtonState();
+}
+
+class _ArrivalButtonState extends State<_ArrivalButton> {
+  bool _busy = false;
+
+  Future<void> _press() async {
+    setState(() => _busy = true);
+    try {
+      await widget.onArrive();
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => FilledButton.icon(
+    key: const Key('arrival-button'),
+    onPressed: _busy ? null : _press,
+    icon: const Icon(Icons.near_me_outlined),
+    label: Text(_busy ? 'Memeriksa lokasi…' : 'Saya Sudah Tiba'),
+  );
 }

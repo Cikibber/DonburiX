@@ -103,6 +103,6 @@ Hasil verifikasi terakhir: analyze **No issues found**, **72 test lulus**,
 - Login adalah akun lokal tanpa kata sandi (simulasi autentikasi).
 - Sinkronisasi dapur ↔ pelanggan memakai stream di satu perangkat
   (tab Dapur), bukan WebSocket antar perangkat.
-- Lokasi geofence memakai titik simulasi (`Geofence.demoNearby`/`demoFar`);
+- Pada mode demo, lokasi geofence memakai titik simulasi (`Geofence.demoNearby`/`demoFar`);
   GPS perangkat belum dipakai.
 - Keranjang hanya bertahan selama sesi; pesanan, stok, dan login disimpan.

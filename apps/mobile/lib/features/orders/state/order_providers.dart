@@ -26,9 +26,11 @@ final orderStreamProvider = StreamProvider.family<Order, String>(
   (ref, orderId) => ref.watch(bowlRepositoryProvider).watchOrder(orderId),
 );
 
-/// Lokasi pelanggan untuk geofence. Demo memakai titik simulasi.
-final customerLocationProvider = Provider<GeoPoint>(
-  (ref) => Geofence.demoNearby,
+/// Pembaca lokasi pelanggan untuk geofence. Demo memakai titik simulasi,
+/// mode Firebase memakai GPS perangkat.
+final customerLocationProvider = Provider<Future<GeoPoint> Function()>(
+  (ref) =>
+      () async => Geofence.demoNearby,
 );
 
 /// Semua pesanan untuk layar dapur (KDS), diperbarui live.

@@ -87,7 +87,7 @@ diuji dengan 29 tes emulator (`tests/donburix.rules.test.mjs`).
 - **Pendapatan:** pesanan Cancelled tidak dihitung di grafik dan statistik tracker.
 - **Batasan yang diketahui** (paket Spark tidak punya Cloud Functions):
   - `totalAmount` dihitung oleh aplikasi; tracker menampilkannya sebagai belum terverifikasi sampai pembayaran ditandai.
-  - Jarak 500 m untuk "Saya Sudah Tiba" diperiksa di ponsel.
+  - Jarak 500 m untuk "Saya Sudah Tiba" diperiksa di ponsel dengan GPS (bukan oleh server).
   - Upgrade: App Check (gratis di Spark), atau Cloud Functions di paket Blaze.
 
 ## 5. Perubahan aplikasi Flutter (branch `v1.1_dev`)
@@ -118,6 +118,15 @@ Perbaikan dari code review:
 - Logout menunggu Firebase selesai keluar. Jika gagal, muncul pesan.
 - CSP mengizinkan `www.gstatic.com` untuk SDK Firebase.
 - `seed-ingredients` hanya melewati bahan yang benar-benar sudah ada.
+
+### Pembaruan 17 Des 2026
+
+- Login Google aktif di `donburix-staging` dan `ricebowltracker`.
+- Staging memakai satu admin: akun Google pemilik (`role: owner`).
+- Titik dapur dipindah ke Universitas Pradita, Gading Serpong
+  (`-6.2607, 106.6182`, dari OpenStreetMap), di `lib/features/orders/domain/geofence.dart`.
+- "Saya Sudah Tiba" memakai GPS di mode Firebase (`data/device_location.dart`,
+  paket `geolocator`). Mode demo tetap memakai lokasi simulasi.
 
 ## 6. Desain ulang
 

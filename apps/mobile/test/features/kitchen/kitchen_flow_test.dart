@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:donburix/app.dart';
 import 'package:donburix/features/bowl_builder/data/demo_bowl_repository.dart';
 import 'package:donburix/features/bowl_builder/domain/bowl_models.dart';
@@ -39,6 +41,7 @@ Future<void> _mount(
   WidgetTester tester,
   DemoBowlRepository repository, {
   GeoPoint location = Geofence.demoNearby,
+  Future<GeoPoint> Function()? readLocation,
 }) async {
   tester.view.physicalSize = const Size(900, 1800);
   tester.view.devicePixelRatio = 1;
@@ -50,7 +53,9 @@ Future<void> _mount(
         signedIn,
         kdsUnlocked,
         bowlRepositoryProvider.overrideWithValue(repository),
-        customerLocationProvider.overrideWithValue(location),
+        customerLocationProvider.overrideWithValue(
+          readLocation ?? () async => location,
+        ),
       ],
       child: const DonburiXApp(),
     ),
@@ -140,6 +145,40 @@ void main() {
 
     expect(find.textContaining('dari gerai'), findsOneWidget);
     expect(find.text('Status: Dipesan'), findsOneWidget);
+  });
+
+  testWidgets('P7 geofence AC8: tombol nonaktif selama lokasi dibaca', (
+    tester,
+  ) async {
+    final repository = DemoBowlRepository();
+    final order = (await tester.runAsync(
+      () => repository.createOrder(_checkout()),
+    ))!;
+    final gps = Completer<GeoPoint>();
+    var reads = 0;
+    await _mount(
+      tester,
+      repository,
+      readLocation: () {
+        reads++;
+        return gps.future;
+      },
+    );
+    await _tab(tester, 'Pesanan');
+    await tester.tap(find.text(order.displayId));
+    await tester.pumpAndSettle();
+
+    final button = find.byKey(const Key('arrival-button'));
+    await tester.tap(button);
+    await tester.pump();
+    await tester.tap(button);
+    await tester.pump();
+    expect(reads, 1);
+    expect(tester.widget<FilledButton>(button).onPressed, isNull);
+
+    gps.complete(Geofence.demoNearby);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('arrival-confirmed')), findsOneWidget);
   });
 
   testWidgets('P7 riwayat AC1: pelanggan hanya melihat pesanannya sendiri', (

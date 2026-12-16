@@ -14,6 +14,7 @@ import 'features/auth/state/session_provider.dart';
 import 'features/bowl_builder/data/demo_bowl_repository.dart';
 import 'features/bowl_builder/data/firestore_bowl_repository.dart';
 import 'features/bowl_builder/state/bowl_providers.dart';
+import 'features/orders/data/device_location.dart';
 import 'features/orders/domain/geofence.dart';
 import 'features/orders/state/order_providers.dart';
 
@@ -74,7 +75,11 @@ Future<void> main() async {
             ),
           ),
         customerLocationProvider.overrideWithValue(
-          query['location'] == 'far' ? Geofence.demoFar : Geofence.demoNearby,
+          firebaseOptions != null
+              ? readDeviceLocation
+              : () async => query['location'] == 'far'
+                    ? Geofence.demoFar
+                    : Geofence.demoNearby,
         ),
       ],
       child: DonburiXApp(environment: appEnv.isEmpty ? null : appEnv),

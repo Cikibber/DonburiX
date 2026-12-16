@@ -13,12 +13,13 @@ class GeoPoint {
 /// Geofenced Freshness Trigger: radius 500 m dari satu gerai.
 class Geofence {
   static const radiusMeters = 500.0;
-  static const store = GeoPoint(-6.2000, 106.8166);
 
-  // ponytail: titik simulasi untuk demo; ganti dengan GPS (geolocator)
-  // saat aplikasi dijalankan di perangkat.
-  static const demoNearby = GeoPoint(-6.2020, 106.8166);
-  static const demoFar = GeoPoint(-6.2200, 106.8166);
+  /// Dapur di Universitas Pradita, Gading Serpong (OpenStreetMap way 362682506).
+  static const store = GeoPoint(-6.2607, 106.6182);
+
+  // Titik simulasi untuk mode demo dan tes. Mode Firebase memakai GPS.
+  static const demoNearby = GeoPoint(-6.2627, 106.6182);
+  static const demoFar = GeoPoint(-6.2807, 106.6182);
 
   static const _earthRadiusMeters = 6371000.0;
 
