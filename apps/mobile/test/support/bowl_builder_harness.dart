@@ -7,6 +7,7 @@ import 'package:donburix/app.dart';
 import 'package:donburix/features/bowl_builder/data/demo_bowl_repository.dart';
 import 'package:donburix/features/bowl_builder/domain/bowl_models.dart';
 import 'package:donburix/features/bowl_builder/domain/bowl_repository.dart';
+import 'package:donburix/features/bowl_builder/presentation/widgets/ingredient_card.dart';
 import 'package:donburix/features/bowl_builder/state/bowl_providers.dart';
 import 'package:donburix/features/orders/domain/geofence.dart';
 import 'package:donburix/features/orders/domain/order_models.dart';
@@ -112,7 +113,7 @@ Future<void> selectBowl(WidgetTester tester) async {
   for (final id in ['rice', 'chicken', 'teriyaki', 'egg']) {
     final finder = find.byKey(Key('ingredient-$id'));
     // Choices stay selected after a bowl is added; tapping again clears them.
-    if (tester.widget<ChoiceChip>(finder).selected) continue;
+    if (tester.widget<IngredientCard>(finder).selected) continue;
     await tester.ensureVisible(finder);
     await tester.tap(finder);
     await tester.pump();

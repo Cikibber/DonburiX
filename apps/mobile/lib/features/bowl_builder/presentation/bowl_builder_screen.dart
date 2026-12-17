@@ -4,10 +4,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../domain/bowl_models.dart';
 import '../domain/bowl_validation.dart';
 import '../state/bowl_providers.dart';
-import '../../cart/presentation/cart_screen.dart';
-import 'widgets/feature_message.dart';
+import '../../cart/presentation/cart_button.dart';
+import 'widgets/bowl_hero.dart';
+import 'widgets/builder_skeleton.dart';
 import 'widgets/ingredient_field.dart';
+import 'widgets/portion_field.dart';
 import '../../../core/theme.dart';
+import '../../../core/widgets.dart';
 import '../../auth/state/session_provider.dart';
 
 class BowlBuilderScreen extends ConsumerStatefulWidget {
@@ -24,48 +27,23 @@ class _BowlBuilderScreenState extends ConsumerState<BowlBuilderScreen> {
   Widget build(BuildContext context) {
     final catalog = ref.watch(ingredientCatalogProvider);
     final builder = ref.watch(bowlBuilderProvider);
-    final cartQuantity = builder.cart.fold(
-      0,
-      (sum, entry) => sum + entry.bowl.quantity,
-    );
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('DONBURI X', style: ticketStyle),
-        actions: [
-          TextButton.icon(
-            key: const Key('cart-button'),
-            onPressed: () {
-              Navigator.of(context).push(
-                MaterialPageRoute<void>(
-                  builder: (context) => const CartScreen(),
-                ),
-              );
-            },
-            icon: const Icon(Icons.shopping_bag_outlined),
-            label: Text('Keranjang ($cartQuantity)'),
-          ),
-          const SizedBox(width: 8),
-        ],
-      ),
+      appBar: customerAppBar(),
       body: catalog.when(
         skipLoadingOnRefresh: false,
-        loading: () => const FeatureMessage(
-          icon: Icons.rice_bowl,
-          title: 'Menyiapkan pilihan bahan…',
-          description: 'Sebentar, bowl favorit Anda segera bisa diracik.',
-          isLoading: true,
-        ),
-        error: (error, stackTrace) => FeatureMessage(
-          icon: Icons.cloud_off_outlined,
+        loading: () => const BuilderSkeleton(),
+        error: (error, stackTrace) => MessageCard(
+          icon: Icons.error_outline,
+          isError: true,
           title: 'Bahan belum dapat dimuat',
           description: error is BowlFailure
               ? error.message
-              : 'Terjadi kendala. Silakan coba lagi.',
+              : 'Periksa koneksi Anda, lalu muat ulang daftar bahan.',
           actionLabel: 'Coba Lagi',
           onAction: () => ref.invalidate(ingredientCatalogProvider),
         ),
         data: (ingredients) => ingredients.isEmpty
-            ? FeatureMessage(
+            ? MessageCard(
                 icon: Icons.rice_bowl_outlined,
                 title: 'Belum ada pilihan bahan',
                 description:
@@ -73,7 +51,59 @@ class _BowlBuilderScreenState extends ConsumerState<BowlBuilderScreen> {
                 actionLabel: 'Muat Ulang',
                 onAction: () => ref.invalidate(ingredientCatalogProvider),
               )
-            : _buildForm(context, ingredients, builder),
+            : Column(
+                children: [
+                  Expanded(child: _buildForm(context, ingredients, builder)),
+                  _buildActionBar(context, builder),
+                ],
+              ),
+      ),
+    );
+  }
+
+  void _submit() {
+    final invalid = _formKey.currentState!.validateGranularly();
+    if (invalid.isEmpty) {
+      ref.read(bowlBuilderProvider.notifier).submit();
+      return;
+    }
+    // The button is pinned, so the rejected field may be off screen.
+    Scrollable.ensureVisible(
+      invalid.first.context,
+      alignment: 0.5,
+      duration: const Duration(milliseconds: 200),
+    );
+  }
+
+  Widget _buildActionBar(BuildContext context, BowlBuilderState builder) {
+    final error = builder.submitError;
+    final success = builder.successMessage;
+    return StickyBar(
+      notice: error != null
+          ? _feedback(error, true)
+          : success != null
+          ? _feedback(success, false)
+          : null,
+      label: 'Total racikan',
+      value: Text(
+        formatRupiah(ref.watch(bowlTotalProvider)),
+        key: const Key('bowl-total'),
+        style: Theme.of(context).textTheme.titleLarge,
+      ),
+      action: FilledButton(
+        key: const Key('submit-button'),
+        onPressed: builder.isSubmitting ? null : _submit,
+        child: builder.isSubmitting
+            ? const SizedBox(
+                width: 18,
+                height: 18,
+                child: CircularProgressIndicator(
+                  key: Key('submit-loading'),
+                  strokeWidth: 2,
+                  semanticsLabel: 'Menambahkan',
+                ),
+              )
+            : const Text('Tambahkan ke Keranjang', textAlign: TextAlign.center),
       ),
     );
   }
@@ -84,147 +114,79 @@ class _BowlBuilderScreenState extends ConsumerState<BowlBuilderScreen> {
     BowlBuilderState builder,
   ) {
     final notifier = ref.read(bowlBuilderProvider.notifier);
-    final total = ref.watch(bowlTotalProvider);
+    final text = Theme.of(context).textTheme;
     final quantity = int.tryParse(builder.quantityText.trim()) ?? 1;
     return SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(20, 16, 20, 40),
-      child: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 680),
-          child: Form(
-            key: _formKey,
-            autovalidateMode: AutovalidateMode.onUserInteraction,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Racik bowl Anda',
-                  style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                    fontWeight: FontWeight.w900,
-                  ),
-                ),
-                const SizedBox(height: Space.xs),
-                Text(
-                  ref.watch(authGatewayProvider) == null
-                      ? 'Mode demo: pesanan tersimpan di perangkat ini.'
-                      : 'Pilih yang Anda mau, minimal satu bahan. Ketuk lagi untuk batal.',
-                  style: const TextStyle(color: Palette.inkSoft),
-                ),
-                const SizedBox(height: Space.lg),
-                for (final (step, category)
-                    in IngredientCategory.values.indexed) ...[
-                  IngredientField(
-                    step: step + 1,
-                    category: category,
-                    ingredients: ingredients,
-                    selectedId: builder.selectedIds[category],
-                    quantity: quantity,
-                    enabled: !builder.isSubmitting,
-                    onSelected: (id) => notifier.select(category, id),
-                  ),
-                  const SizedBox(height: 24),
-                ],
-                TextFormField(
-                  key: const Key('quantity-input'),
-                  initialValue: builder.quantityText,
-                  enabled: !builder.isSubmitting,
-                  keyboardType: TextInputType.number,
-                  decoration: const InputDecoration(
-                    labelText: 'Jumlah porsi',
-                    helperText: '1–10 porsi per racikan',
-                  ),
-                  validator: BowlValidation.quantity,
-                  onChanged: notifier.setQuantity,
-                ),
-                const SizedBox(height: 16),
-                TextFormField(
-                  key: const Key('note-input'),
-                  initialValue: builder.note,
-                  enabled: !builder.isSubmitting,
-                  maxLines: 2,
-                  decoration: const InputDecoration(
-                    labelText: 'Catatan untuk dapur (opsional)',
-                    helperText: 'Maksimal 120 karakter',
-                  ),
-                  validator: BowlValidation.note,
-                  onChanged: notifier.setNote,
-                ),
-                const SizedBox(height: 24),
-                if (builder.submitError != null)
-                  _feedback(builder.submitError!, true),
-                if (builder.successMessage != null)
-                  _feedback(builder.successMessage!, false),
-                Container(
-                  padding: const EdgeInsets.all(20),
-                  decoration: BoxDecoration(
-                    color: Palette.ink,
-                    borderRadius: BorderRadius.circular(Space.radius),
-                  ),
-                  child: Row(
-                    children: [
-                      const Expanded(
-                        child: Text(
-                          'Total racikan',
-                          style: TextStyle(color: Color(0xFFD9CFC2)),
-                        ),
-                      ),
-                      Text(
-                        formatRupiah(total),
-                        key: const Key('bowl-total'),
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 24,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 16),
-                FilledButton.icon(
-                  key: const Key('submit-button'),
-                  onPressed: builder.isSubmitting
-                      ? null
-                      : () {
-                          if (_formKey.currentState!.validate()) {
-                            notifier.submit();
-                          }
-                        },
-                  icon: builder.isSubmitting
-                      ? const SizedBox(
-                          width: 18,
-                          height: 18,
-                          child: CircularProgressIndicator(
-                            key: Key('submit-loading'),
-                            strokeWidth: 2,
-                          ),
-                        )
-                      : const Icon(Icons.add_shopping_cart),
-                  label: Text(
-                    builder.isSubmitting
-                        ? 'Menambahkan…'
-                        : 'Tambahkan ke Keranjang',
-                  ),
-                ),
-                const SizedBox(height: 12),
-                const Text(
-                  'Stok baru dipotong saat checkout, jadi keranjang bisa diubah kapan saja.',
-                  style: TextStyle(fontSize: 12, color: Palette.inkSoft),
-                ),
-              ],
+      padding: const EdgeInsets.fromLTRB(
+        Space.page,
+        Space.md,
+        Space.page,
+        Space.lg,
+      ),
+      child: Form(
+        key: _formKey,
+        autovalidateMode: AutovalidateMode.onUserInteraction,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            BowlHero(
+              chosen: ingredients
+                  .where((i) => builder.selectedIds[i.category] == i.id)
+                  .toList(),
             ),
-          ),
+            const SizedBox(height: Space.md),
+            Text('Racik bowl Anda', style: text.headlineMedium),
+            const SizedBox(height: Space.xs),
+            Text(
+              ref.watch(authGatewayProvider) == null
+                  ? 'Mode demo: pesanan tersimpan di perangkat ini.'
+                  : 'Pilih yang Anda mau, minimal satu bahan. Ketuk lagi untuk batal.',
+              style: const TextStyle(color: Palette.inkSoft),
+            ),
+            const SizedBox(height: Space.lg),
+            for (final (step, category)
+                in IngredientCategory.values.indexed) ...[
+              IngredientField(
+                step: step + 1,
+                category: category,
+                ingredients: ingredients,
+                selectedId: builder.selectedIds[category],
+                quantity: quantity,
+                enabled: !builder.isSubmitting,
+                onSelected: (id) => notifier.select(category, id),
+              ),
+              const SizedBox(height: Space.lg),
+            ],
+            PortionField(
+              initialText: builder.quantityText,
+              enabled: !builder.isSubmitting,
+              onChanged: notifier.setQuantity,
+            ),
+            const SizedBox(height: Space.md),
+            Text('Catatan untuk dapur (opsional)', style: text.labelMedium),
+            const SizedBox(height: Space.sm),
+            TextFormField(
+              key: const Key('note-input'),
+              initialValue: builder.note,
+              enabled: !builder.isSubmitting,
+              minLines: 1,
+              maxLines: 3,
+              decoration: const InputDecoration(
+                hintText: 'Contoh: sambal dipisah',
+                helperText: 'Maksimal 120 karakter',
+              ),
+              validator: BowlValidation.note,
+              onChanged: notifier.setNote,
+            ),
+          ],
         ),
       ),
     );
   }
 
-  Widget _feedback(String message, bool isError) => Padding(
-    padding: const EdgeInsets.only(bottom: Space.md),
-    child: Notice(
-      key: Key(isError ? 'submit-error' : 'submit-success'),
-      message: message,
-      tone: isError ? NoticeTone.error : NoticeTone.success,
-    ),
+  Widget _feedback(String message, bool isError) => Notice(
+    key: Key(isError ? 'submit-error' : 'submit-success'),
+    message: message,
+    tone: isError ? NoticeTone.error : NoticeTone.success,
   );
 }

@@ -22,14 +22,17 @@ void main() {
     testWidgets('build staging menampilkan pita STAGING', (tester) async {
       await _mount(tester, environment: 'staging');
 
-      final banner = tester.widget<Banner>(find.byType(Banner));
-      expect(banner.message, 'STAGING');
+      final tag = find.byKey(const Key('environment-tag'));
+      expect(
+        find.descendant(of: tag, matching: find.text('STAGING')),
+        findsOneWidget,
+      );
     });
 
     testWidgets('build produksi tanpa pita', (tester) async {
       await _mount(tester);
 
-      expect(find.byType(Banner), findsNothing);
+      expect(find.byKey(const Key('environment-tag')), findsNothing);
     });
   });
 }

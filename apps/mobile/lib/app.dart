@@ -13,8 +13,8 @@ import 'features/orders/state/order_providers.dart';
 class DonburiXApp extends StatelessWidget {
   const DonburiXApp({super.key, this.environment});
 
-  /// Nama lingkungan selain produksi, mis. `staging`. Ditampilkan sebagai pita
-  /// di pojok agar penguji tidak tertukar dengan situs produksi.
+  /// Nama lingkungan selain produksi, mis. `staging`. Ditampilkan sebagai label
+  /// di tepi atas agar penguji tidak tertukar dengan situs produksi.
   final String? environment;
 
   @override
@@ -23,26 +23,81 @@ class DonburiXApp extends StatelessWidget {
       title: 'DonburiX • Racik Bowl',
       debugShowCheckedModeBanner: false,
       theme: buildTheme(),
-      // Di layar lebar (desktop) konten tetap selebar ponsel/tablet.
       builder: (context, child) {
-        final app = ColoredBox(
-          color: Palette.paper,
-          child: Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 720),
-              child: child,
-            ),
-          ),
-        );
+        final app = _WidthLimit(child: child);
         final env = environment;
         if (env == null) return app;
-        return Banner(
-          message: env.toUpperCase(),
-          location: BannerLocation.topEnd,
-          child: app,
+        return Stack(
+          fit: StackFit.expand,
+          children: [app, _EnvironmentTag(env.toUpperCase())],
         );
       },
       home: const _AuthGate(),
+    );
+  }
+}
+
+/// Label kecil di tengah atas: di pojok, pita menutupi keranjang atau tab.
+class _EnvironmentTag extends StatelessWidget {
+  const _EnvironmentTag(this.name);
+
+  final String name;
+
+  @override
+  Widget build(BuildContext context) => IgnorePointer(
+    child: SafeArea(
+      child: Align(
+        alignment: Alignment.topCenter,
+        child: Container(
+          key: const Key('environment-tag'),
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 1),
+          decoration: const BoxDecoration(
+            color: Palette.chili,
+            borderRadius: BorderRadius.vertical(bottom: Radius.circular(6)),
+          ),
+          child: Text(
+            name,
+            textScaler: TextScaler.noScaling,
+            style: const TextStyle(
+              color: Colors.white,
+              fontSize: 9,
+              fontWeight: FontWeight.w700,
+              letterSpacing: 1,
+              decoration: TextDecoration.none,
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
+/// Di layar lebar konten pelanggan tetap selebar ponsel/tablet. Hanya layar
+/// dapur yang boleh lebih lebar, untuk papan tiga kolom di tablet.
+class _WidthLimit extends ConsumerWidget {
+  const _WidthLimit({required this.child});
+
+  static const _customer = 720.0;
+  static const _kitchen = 1280.0;
+
+  final Widget? child;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final kitchenOpen =
+        ref.watch(sessionProvider) != null &&
+        ref.watch(homeTabProvider) == HomeTab.kitchen &&
+        ref.watch(showKitchenProvider);
+    return ColoredBox(
+      color: Palette.paper,
+      child: Center(
+        child: ConstrainedBox(
+          constraints: BoxConstraints(
+            maxWidth: kitchenOpen ? _kitchen : _customer,
+          ),
+          child: child,
+        ),
+      ),
     );
   }
 }
@@ -80,11 +135,17 @@ class _HomeShell extends ConsumerWidget {
           const ProfileScreen(),
         ],
       ),
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: tabs.indexOf(tab),
-        onDestinationSelected: (position) =>
-            ref.read(homeTabProvider.notifier).select(tabs[position]),
-        destinations: [for (final i in tabs) _destinations[i]],
+      bottomNavigationBar: DecoratedBox(
+        position: DecorationPosition.foreground,
+        decoration: const BoxDecoration(
+          border: Border(top: BorderSide(color: Palette.line)),
+        ),
+        child: NavigationBar(
+          selectedIndex: tabs.indexOf(tab),
+          onDestinationSelected: (position) =>
+              ref.read(homeTabProvider.notifier).select(tabs[position]),
+          destinations: [for (final i in tabs) _destinations[i]],
+        ),
       ),
     );
   }

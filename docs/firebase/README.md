@@ -138,8 +138,11 @@ Perbaikan dari code review:
   cabai per layar, hijau nori untuk sukses, kuning telur untuk menunggu.
 - Detail khas: nomor pesanan dan logo bergaya tiket bercap (monospace).
   Kartu dapur memakai garis warna sesuai status.
-- Token desain ada di `lib/core/theme.dart`. Kontrak desain dan bukti
-  tampilan (screenshot 390×844 dan 1440×900) ada di `docs/design/v1.1/`.
+- Token desain ada di `lib/core/theme.dart`, widget bersama di
+  `lib/core/widgets.dart`. Rancangan sumber dari Google Stitch
+  tidak disimpan di repo. Foto bahan ditaruh di `assets/food/`; tanpa foto,
+  aplikasi menampilkan ikon. Kontrak desain dan bukti
+  tampilan (screenshot lama, sebelum desain Stitch) ada di `docs/design/v1.1/`.
 
 ## 7. Langkah manual untuk pemilik (Firebase Console)
 

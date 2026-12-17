@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../domain/bowl_models.dart';
 import '../../domain/bowl_validation.dart';
 import '../../../../core/theme.dart';
+import 'ingredient_card.dart';
 
 class IngredientField extends StatelessWidget {
   const IngredientField({
@@ -24,7 +25,7 @@ class IngredientField extends StatelessWidget {
   final int quantity;
   final bool enabled;
 
-  /// Null when the customer taps the selected chip again to clear it.
+  /// Null when the customer taps the selected card again to clear it.
   final ValueChanged<String?> onSelected;
 
   @override
@@ -44,13 +45,13 @@ class IngredientField extends StatelessWidget {
             children: [
               if (step != null) ...[
                 Container(
-                  width: 26,
-                  height: 26,
+                  width: 28,
+                  height: 28,
                   alignment: Alignment.center,
                   decoration: BoxDecoration(
                     color: selected == null ? Colors.transparent : Palette.ink,
                     border: Border.all(color: Palette.ink, width: 1.5),
-                    borderRadius: BorderRadius.circular(6),
+                    borderRadius: BorderRadius.circular(Space.radiusSm),
                   ),
                   child: Text(
                     '$step',
@@ -63,46 +64,22 @@ class IngredientField extends StatelessWidget {
                 ),
                 const SizedBox(width: Space.sm + 2),
               ],
+              Expanded(
+                child: Text(
+                  category.label,
+                  style: Theme.of(context).textTheme.titleLarge,
+                ),
+              ),
               Text(
-                category.label,
+                'opsional',
                 style: Theme.of(
                   context,
-                ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800),
-              ),
-              const SizedBox(width: Space.sm),
-              const Text(
-                'opsional',
-                style: TextStyle(fontSize: 12, color: Palette.inkSoft),
+                ).textTheme.bodySmall?.copyWith(color: Palette.inkSoft),
               ),
             ],
           ),
-          const SizedBox(height: Space.xs),
-          Text(
-            category.hint,
-            style: const TextStyle(fontSize: 13, color: Palette.inkSoft),
-          ),
-          const SizedBox(height: 10),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: options.map((item) {
-              final unavailable = item.availableStock == 0;
-              return ChoiceChip(
-                key: Key('ingredient-${item.id}'),
-                selected: selectedId == item.id,
-                label: Text(
-                  '${item.name} · ${unavailable ? 'Habis' : formatRupiah(item.price)}',
-                ),
-                onSelected: enabled && !unavailable
-                    ? (picked) {
-                        final id = picked ? item.id : null;
-                        field.didChange(id);
-                        onSelected(id);
-                      }
-                    : null,
-              );
-            }).toList(),
-          ),
+          const SizedBox(height: 12),
+          _cards(options, field),
           if (field.hasError)
             Padding(
               padding: const EdgeInsets.only(top: 8),
@@ -115,4 +92,35 @@ class IngredientField extends StatelessWidget {
       ),
     );
   }
+
+  Widget _cards(List<Ingredient> options, FormFieldState<String> field) =>
+      LayoutBuilder(
+        builder: (context, box) {
+          const gap = 12.0;
+          final columns = box.maxWidth >= 520 ? 3 : 2;
+          final width = (box.maxWidth - gap * (columns - 1)) / columns;
+          return Wrap(
+            spacing: gap,
+            runSpacing: gap,
+            children: [
+              for (final item in options)
+                SizedBox(
+                  width: width.floorToDouble(),
+                  child: IngredientCard(
+                    key: Key('ingredient-${item.id}'),
+                    item: item,
+                    selected: selectedId == item.id,
+                    onSelected: enabled && item.availableStock > 0
+                        ? (picked) {
+                            final id = picked ? item.id : null;
+                            field.didChange(id);
+                            onSelected(id);
+                          }
+                        : null,
+                  ),
+                ),
+            ],
+          );
+        },
+      );
 }

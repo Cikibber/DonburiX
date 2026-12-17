@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:donburix/app.dart';
 import 'package:donburix/features/bowl_builder/domain/bowl_models.dart';
+import 'package:donburix/features/bowl_builder/presentation/widgets/ingredient_card.dart';
 import 'package:donburix/features/bowl_builder/state/bowl_providers.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -15,7 +16,7 @@ void main() {
     final repository = ControlledBowlRepository();
     await mount(tester, repository);
     expect(find.byKey(const Key('initial-loading')), findsOneWidget);
-    expect(find.text('Menyiapkan pilihan bahan…'), findsOneWidget);
+    expect(find.text('Memuat bahan…'), findsOneWidget);
     expect(find.byType(Form), findsNothing);
     expect(find.byKey(const Key('submit-button')), findsNothing);
   });
@@ -160,7 +161,7 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.text('Keranjang ($quantity)'), findsOneWidget);
+      expect(find.byTooltip('Keranjang ($quantity)'), findsOneWidget);
       expect(
         find.text('$quantity porsi berhasil ditambahkan ke keranjang.'),
         findsOneWidget,
@@ -188,17 +189,16 @@ void main() {
     await tester.tap(find.byKey(const Key('cart-button')));
     await tester.pumpAndSettle();
 
-    expect(find.text('1 porsi · $note'), findsOneWidget);
+    expect(find.text('1 porsi'), findsOneWidget);
+    expect(find.text(note), findsOneWidget);
   });
 
   testWidgets('sold-out ingredient cannot be selected', (tester) async {
     final repository = ControlledBowlRepository();
     await load(tester, repository);
-    final chip = tester.widget<ChoiceChip>(
-      find.byKey(const Key('ingredient-beef')),
-    );
-    expect(chip.onSelected, isNull);
-    expect(find.text('Sapi yakiniku · Habis'), findsOneWidget);
+    final beef = find.byKey(const Key('ingredient-beef'));
+    expect(tester.widget<IngredientCard>(beef).onSelected, isNull);
+    expect(find.bySemanticsLabel('Sapi yakiniku, Habis'), findsOneWidget);
   });
 
   testWidgets('quantity exceeding ingredient stock is rejected', (
@@ -249,7 +249,7 @@ void main() {
         find.text('1 porsi berhasil ditambahkan ke keranjang.'),
         findsOneWidget,
       );
-      expect(find.text('Keranjang (1)'), findsOneWidget);
+      expect(find.byTooltip('Keranjang (1)'), findsOneWidget);
       expect(
         tester
             .widget<FilledButton>(find.byKey(const Key('submit-button')))
@@ -281,7 +281,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Stok berubah. Silakan periksa lagi.'), findsOneWidget);
     expect(find.text('Saus dipisah'), findsOneWidget);
-    expect(find.text('Keranjang (0)'), findsOneWidget);
+    expect(find.byTooltip('Keranjang (0)'), findsOneWidget);
     expect(
       tester
           .widget<FilledButton>(find.byKey(const Key('submit-button')))
@@ -305,7 +305,7 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
-    expect(find.text('Keranjang (1)'), findsOneWidget);
+    expect(find.byTooltip('Keranjang (1)'), findsOneWidget);
   });
 
   testWidgets('unexpected submit error unlocks the form and retry succeeds', (
@@ -326,7 +326,7 @@ void main() {
       findsOneWidget,
     );
     expect(find.byKey(const Key('submit-loading')), findsNothing);
-    expect(find.text('Keranjang (0)'), findsOneWidget);
+    expect(find.byTooltip('Keranjang (0)'), findsOneWidget);
     expect(find.text('Saus dipisah'), findsOneWidget);
     expect(
       tester
@@ -350,7 +350,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('Keranjang (1)'), findsOneWidget);
+    expect(find.byTooltip('Keranjang (1)'), findsOneWidget);
     expect(find.byKey(const Key('submit-error')), findsNothing);
     expect(
       find.text('1 porsi berhasil ditambahkan ke keranjang.'),

@@ -9,6 +9,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../support/test_support.dart';
+
 Future<ProviderContainer> _container() async {
   final prefs = await SharedPreferences.getInstance();
   final container = ProviderContainer(
@@ -80,7 +82,7 @@ void main() {
       'budi@mail.com',
     );
     await tester.tap(find.byKey(const Key('login-submit')));
-    await tester.pumpAndSettle();
+    await settleCatalog(tester);
 
     expect(find.text('Racik bowl Anda'), findsOneWidget);
   });

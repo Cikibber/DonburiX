@@ -12,6 +12,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../support/order_flow.dart' as flow;
+import '../support/test_support.dart';
 
 CheckoutDraft _checkout() => CheckoutDraft(
   customerName: 'Budi',
@@ -170,7 +171,7 @@ void main() {
     await _placeOrder(tester);
 
     await tester.tap(find.byKey(const Key('order-success-track')));
-    await tester.pumpAndSettle();
+    await settleCatalog(tester);
 
     expect(find.byType(NavigationBar).hitTestable(), findsOneWidget);
     expect(
@@ -190,17 +191,17 @@ void main() {
 
     await tester.tap(find.byKey(const Key('cancel-order-button')));
     await tester.pumpAndSettle();
-    expect(find.text('Status: Dipesan'), findsOneWidget);
+    expect(orderStatus(tester), 'Dipesan');
 
     await tester.tap(find.byKey(const Key('cancel-dismiss')));
     await tester.pumpAndSettle();
-    expect(find.text('Status: Dipesan'), findsOneWidget);
+    expect(orderStatus(tester), 'Dipesan');
 
     await tester.tap(find.byKey(const Key('cancel-order-button')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('cancel-confirm')));
     await tester.pumpAndSettle();
-    expect(find.text('Status: Dibatalkan'), findsOneWidget);
+    expect(orderStatus(tester), 'Dibatalkan');
   });
 
   testWidgets('#7 tombol kurangi nonaktif pada 1 porsi', (tester) async {

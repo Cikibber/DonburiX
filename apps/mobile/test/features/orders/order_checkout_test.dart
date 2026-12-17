@@ -1,10 +1,12 @@
 import 'package:donburix/features/bowl_builder/data/demo_bowl_repository.dart';
 import 'package:donburix/features/bowl_builder/domain/bowl_models.dart';
 import 'package:donburix/features/orders/domain/order_models.dart';
+import 'package:donburix/features/orders/presentation/widgets/order_parts.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/order_flow.dart';
+import '../../support/test_support.dart';
 
 void main() {
   testWidgets('AC1 checkout requires a customer name', (tester) async {
@@ -39,11 +41,11 @@ void main() {
 
     expect(find.byKey(const Key('order-success')), findsOneWidget);
     await tester.tap(find.byKey(const Key('order-success-track')));
-    await tester.pumpAndSettle();
+    await settleCatalog(tester);
 
     expect(find.textContaining('DX-'), findsOneWidget);
     expect(find.textContaining('Budi'), findsOneWidget);
-    expect(find.text('Dipesan'), findsOneWidget);
+    expect(find.widgetWithText(OrderStatusBadge, 'Dipesan'), findsOneWidget);
     expect(find.text('Rp 25.000'), findsWidgets);
   });
 
@@ -62,12 +64,12 @@ void main() {
     await tester.tap(find.byKey(const Key('checkout-submit')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('order-success-track')));
-    await tester.pumpAndSettle();
+    await settleCatalog(tester);
     await tester.tap(find.textContaining('DX-'));
     await tester.pumpAndSettle();
 
     expect(
-      find.text('Nasi putih · Ayam teriyaki · Saus teriyaki · Telur'),
+      find.text('1× Nasi putih · Ayam teriyaki · Saus teriyaki · Telur'),
       findsOneWidget,
     );
     expect(find.textContaining('Rp 25.000'), findsWidgets);
@@ -91,9 +93,9 @@ void main() {
     await tester.tap(find.byKey(const Key('checkout-submit')));
     await tester.pumpAndSettle();
 
-    await tester.pageBack();
-    await tester.pumpAndSettle();
-    expect(find.text('Keranjang (0)'), findsOneWidget);
+    await tester.binding.handlePopRoute();
+    await settleCatalog(tester);
+    expect(find.byTooltip('Keranjang (0)'), findsOneWidget);
   });
 
   testWidgets('AC5 empty history shows the empty state', (tester) async {
@@ -138,11 +140,11 @@ void main() {
       find.text('Pesanan belum tersimpan. Silakan coba lagi.'),
       findsOneWidget,
     );
-    await tester.pageBack();
-    await tester.pumpAndSettle();
-    await tester.pageBack();
-    await tester.pumpAndSettle();
-    expect(find.text('Keranjang (1)'), findsOneWidget);
+    await tester.binding.handlePopRoute();
+    await settleCatalog(tester);
+    await tester.binding.handlePopRoute();
+    await settleCatalog(tester);
+    expect(find.byTooltip('Keranjang (1)'), findsOneWidget);
   });
 
   testWidgets('checkout guards against double submit', (tester) async {
@@ -160,9 +162,9 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byKey(const Key('order-success')), findsOneWidget);
-    await tester.pageBack();
-    await tester.pumpAndSettle();
-    expect(find.text('Keranjang (0)'), findsOneWidget);
+    await tester.binding.handlePopRoute();
+    await settleCatalog(tester);
+    expect(find.byTooltip('Keranjang (0)'), findsOneWidget);
   });
 
   test('server revalidation recalculates price from the catalog', () async {

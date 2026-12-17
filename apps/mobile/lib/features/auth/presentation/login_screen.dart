@@ -2,9 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/theme.dart';
+import '../../../core/widgets.dart';
+import '../../bowl_builder/presentation/widgets/food_photo.dart';
 import '../domain/auth_gateway.dart';
 import '../domain/customer.dart';
 import '../state/session_provider.dart';
+import 'google_mark.dart';
 
 /// Login: Google account when Firebase is on, local demo form otherwise.
 class LoginScreen extends ConsumerWidget {
@@ -14,23 +17,46 @@ class LoginScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final gateway = ref.watch(authGatewayProvider);
     return Scaffold(
-      body: SafeArea(
-        child: Center(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(Space.lg),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 440),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  const _Masthead(),
-                  const SizedBox(height: Space.xl),
-                  if (gateway == null)
-                    const _DemoForm()
-                  else
-                    _GoogleSignIn(gateway: gateway),
-                ],
-              ),
+      body: LayoutBuilder(
+        builder: (context, box) => SingleChildScrollView(
+          child: ConstrainedBox(
+            constraints: BoxConstraints(minHeight: box.maxHeight),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    SizedBox(
+                      height: box.maxHeight * 0.33,
+                      child: const FoodPhoto('login'),
+                    ),
+                    const Divider(),
+                    const Padding(
+                      padding: EdgeInsets.symmetric(
+                        horizontal: Space.page,
+                        vertical: Space.lg,
+                      ),
+                      child: _Masthead(),
+                    ),
+                  ],
+                ),
+                SafeArea(
+                  top: false,
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(
+                      Space.page,
+                      0,
+                      Space.page,
+                      Space.lg,
+                    ),
+                    child: gateway == null
+                        ? const _DemoForm()
+                        : _GoogleSignIn(gateway: gateway),
+                  ),
+                ),
+              ],
             ),
           ),
         ),
@@ -47,27 +73,17 @@ class _Masthead extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-          decoration: BoxDecoration(
-            border: Border.all(color: Palette.ink, width: 2),
-            borderRadius: BorderRadius.circular(6),
-          ),
-          child: const Text('DONBURI X', style: ticketStyle),
-        ),
-        const SizedBox(height: Space.lg),
+        const StampLabel('DONBURI X'),
+        const SizedBox(height: Space.md),
         Text(
-          'Racik bowl,\nambil tanpa antre.',
-          style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-            fontWeight: FontWeight.w900,
-            height: 1.15,
-          ),
+          'Racik bowl, ambil\ntanpa antre.',
+          style: Theme.of(context).textTheme.headlineMedium,
         ),
         const SizedBox(height: Space.sm),
         const Text(
           'Pilih nasi, protein, saus, dan topping. Dapur mulai memasak saat '
           'pesanan Anda masuk antrean.',
-          style: TextStyle(color: Palette.inkSoft, height: 1.4),
+          style: TextStyle(color: Palette.inkSoft),
         ),
       ],
     );
@@ -124,7 +140,7 @@ class _GoogleSignInState extends State<_GoogleSignIn> {
                   height: 18,
                   child: CircularProgressIndicator(strokeWidth: 2),
                 )
-              : const Icon(Icons.account_circle_outlined),
+              : const GoogleMark(),
           label: Text(_busy ? 'Menghubungkan…' : 'Masuk dengan Google'),
         ),
         const SizedBox(height: Space.md),

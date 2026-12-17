@@ -138,7 +138,7 @@ void main() {
 
       await tester.pageBack();
       await tester.pumpAndSettle();
-      expect(find.text('Keranjang (0)'), findsOneWidget);
+      expect(find.byTooltip('Keranjang (0)'), findsOneWidget);
     },
   );
 
@@ -169,6 +169,6 @@ void main() {
 
     await tester.pageBack();
     await tester.pumpAndSettle();
-    expect(find.text('Keranjang (2)'), findsOneWidget);
+    expect(find.byTooltip('Keranjang (2)'), findsOneWidget);
   });
 }

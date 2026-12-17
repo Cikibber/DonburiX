@@ -31,7 +31,7 @@ Future<void> mountDemo(
       child: const DonburiXApp(),
     ),
   );
-  await tester.pumpAndSettle();
+  await settleCatalog(tester);
 }
 
 Future<void> addBowlToCart(WidgetTester tester, {String quantity = '1'}) async {

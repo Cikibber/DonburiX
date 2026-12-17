@@ -7,9 +7,12 @@ import 'package:donburix/features/auth/state/session_provider.dart';
 import 'package:donburix/features/bowl_builder/data/demo_bowl_repository.dart';
 import 'package:donburix/features/bowl_builder/state/bowl_providers.dart';
 import 'package:donburix/features/kitchen/presentation/kitchen_screen.dart';
+import 'package:donburix/features/kitchen/presentation/widgets/queue_view.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import '../../support/test_support.dart';
 
 /// Stands in for Firebase Auth: same contract, no network.
 class _FakeGateway implements AuthGateway {
@@ -68,7 +71,7 @@ Future<void> _mount(WidgetTester tester, _FakeGateway gateway) async {
 
 Future<void> _openKitchen(WidgetTester tester) async {
   await tester.tap(find.byKey(const Key('login-google')));
-  await tester.pumpAndSettle();
+  await settleCatalog(tester);
   await tester.tap(find.text('Dapur'));
   await tester.pumpAndSettle();
 }
@@ -88,7 +91,7 @@ void main() {
     await _mount(tester, gateway);
 
     await tester.tap(find.byKey(const Key('login-google')));
-    await tester.pumpAndSettle();
+    await settleCatalog(tester);
 
     expect(gateway.signInCalls, 1);
     expect(find.text('Racik bowl Anda'), findsOneWidget);
@@ -100,7 +103,7 @@ void main() {
     await _mount(tester, _FakeGateway(failWith: 'Login dibatalkan.'));
 
     await tester.tap(find.byKey(const Key('login-google')));
-    await tester.pumpAndSettle();
+    await settleCatalog(tester);
 
     expect(find.byKey(const Key('login-error')), findsOneWidget);
     expect(find.text('Login dibatalkan.'), findsOneWidget);
@@ -112,7 +115,7 @@ void main() {
   ) async {
     await _mount(tester, _FakeGateway());
     await tester.tap(find.byKey(const Key('login-google')));
-    await tester.pumpAndSettle();
+    await settleCatalog(tester);
 
     expect(find.text('Dapur'), findsNothing);
     expect(find.byType(KitchenScreen, skipOffstage: false), findsNothing);
@@ -158,7 +161,8 @@ void main() {
     await _mount(tester, _FakeGateway(staff: true));
     await _openKitchen(tester);
 
-    expect(find.text('ANTREAN AKTIF'), findsOneWidget);
+    expect(find.byKey(const Key('kds-tab-queue')), findsOneWidget);
+    expect(find.byType(QueueView), findsOneWidget);
     expect(find.byKey(const Key('kds-lock')), findsNothing);
   });
 
@@ -168,7 +172,7 @@ void main() {
     final gateway = _FakeGateway();
     await _mount(tester, gateway);
     await tester.tap(find.byKey(const Key('login-google')));
-    await tester.pumpAndSettle();
+    await settleCatalog(tester);
 
     ProviderScope.containerOf(
       tester.element(find.byType(Scaffold).first),

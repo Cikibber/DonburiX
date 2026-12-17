@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'focus_ring.dart';
+
 /// DonburiX look: soy-ink text on rice-paper background, chili for the one
 /// primary action per screen, nori green for success, yolk for waiting.
 abstract final class Palette {
@@ -14,6 +16,7 @@ abstract final class Palette {
   static const yolk = Color(0xFFE0A526);
   static const yolkWash = Color(0xFFFBF0D3);
   static const chiliWash = Color(0xFFF8E1DA);
+  static const onYolk = Color(0xFF422D00);
 }
 
 abstract final class Space {
@@ -22,16 +25,80 @@ abstract final class Space {
   static const md = 16.0;
   static const lg = 24.0;
   static const xl = 32.0;
+  static const page = 20.0;
   static const radius = 14.0;
+  static const radiusSm = 8.0;
 }
 
-/// Order number as a stamped ticket: monospace, tracked, boxed in ink.
+const _sans = 'PlusJakartaSans';
+
+/// Order number, logo and step numbers, like a stamped kitchen ticket.
 const ticketStyle = TextStyle(
-  fontFamily: 'monospace',
+  fontFamily: 'JetBrainsMono',
   fontWeight: FontWeight.w700,
-  letterSpacing: 1.5,
+  fontSize: 14,
+  letterSpacing: 0.8,
   color: Palette.ink,
 );
+
+const _textTheme = TextTheme(
+  headlineMedium: TextStyle(
+    fontSize: 26,
+    height: 32 / 26,
+    fontWeight: FontWeight.w800,
+    letterSpacing: -0.4,
+  ),
+  headlineSmall: TextStyle(
+    fontSize: 24,
+    height: 30 / 24,
+    fontWeight: FontWeight.w800,
+    letterSpacing: -0.3,
+  ),
+  titleLarge: TextStyle(
+    fontSize: 20,
+    height: 26 / 20,
+    fontWeight: FontWeight.w800,
+    letterSpacing: -0.2,
+  ),
+  titleMedium: TextStyle(
+    fontSize: 16,
+    height: 22 / 16,
+    fontWeight: FontWeight.w700,
+    letterSpacing: -0.1,
+  ),
+  bodyLarge: TextStyle(fontSize: 14, height: 20 / 14, letterSpacing: 0),
+  bodyMedium: TextStyle(fontSize: 14, height: 20 / 14, letterSpacing: 0),
+  bodySmall: TextStyle(
+    fontSize: 12,
+    height: 16 / 12,
+    fontWeight: FontWeight.w500,
+    letterSpacing: 0,
+  ),
+  labelLarge: TextStyle(
+    fontSize: 15,
+    height: 20 / 15,
+    fontWeight: FontWeight.w700,
+    letterSpacing: 0,
+  ),
+  labelMedium: TextStyle(
+    fontSize: 13,
+    height: 18 / 13,
+    fontWeight: FontWeight.w600,
+    letterSpacing: 0,
+  ),
+);
+
+/// White 48px square icon button with a hairline border.
+final squareIconStyle = IconButton.styleFrom(
+  fixedSize: const Size.square(48),
+  backgroundColor: Colors.white,
+  foregroundColor: Palette.ink,
+  disabledBackgroundColor: Palette.paper,
+  side: const BorderSide(color: Palette.line),
+  shape: RoundedRectangleBorder(
+    borderRadius: BorderRadius.circular(Space.radius),
+  ),
+).copyWith(backgroundBuilder: focusRingBuilder);
 
 ThemeData buildTheme() {
   final scheme = ColorScheme.fromSeed(
@@ -47,23 +114,29 @@ ThemeData buildTheme() {
   );
   return ThemeData(
     useMaterial3: true,
+    // Desktop browsers default to compact, which shrinks 48px targets to 40.
+    visualDensity: VisualDensity.standard,
     colorScheme: scheme,
     scaffoldBackgroundColor: Palette.paper,
-    textTheme: Typography.blackMountainView.apply(
+    fontFamily: _sans,
+    textTheme: _textTheme.apply(
+      fontFamily: _sans,
       bodyColor: Palette.ink,
       displayColor: Palette.ink,
     ),
-    appBarTheme: const AppBarTheme(
+    appBarTheme: AppBarTheme(
       backgroundColor: Palette.paper,
       foregroundColor: Palette.ink,
       surfaceTintColor: Colors.transparent,
       elevation: 0,
+      scrolledUnderElevation: 0,
       centerTitle: false,
-      titleTextStyle: TextStyle(
+      toolbarHeight: 72,
+      titleSpacing: Space.page,
+      shape: const Border(bottom: BorderSide(color: Palette.line)),
+      titleTextStyle: _textTheme.titleLarge!.copyWith(
+        fontFamily: _sans,
         color: Palette.ink,
-        fontSize: 18,
-        fontWeight: FontWeight.w900,
-        letterSpacing: 1.5,
       ),
     ),
     dividerTheme: const DividerThemeData(color: Palette.line, space: 1),
@@ -82,29 +155,27 @@ ThemeData buildTheme() {
     ),
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
-        minimumSize: const Size.fromHeight(54),
+        backgroundBuilder: focusRingBuilder,
+        minimumSize: const Size.fromHeight(48),
+        disabledBackgroundColor: Palette.paperDeep,
+        disabledForegroundColor: Palette.inkSoft,
         shape: shape,
-        textStyle: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16),
+        textStyle: _textTheme.labelLarge!.copyWith(fontFamily: _sans),
       ),
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
       style: OutlinedButton.styleFrom(
+        backgroundBuilder: focusRingBuilder,
         minimumSize: const Size(48, 48),
+        backgroundColor: Colors.white,
         foregroundColor: Palette.ink,
-        side: const BorderSide(color: Palette.ink),
+        side: const BorderSide(color: Palette.line),
         shape: shape,
+        textStyle: _textTheme.labelLarge!.copyWith(fontFamily: _sans),
       ),
     ),
-    chipTheme: ChipThemeData(
-      backgroundColor: Colors.white,
-      selectedColor: Palette.ink,
-      secondarySelectedColor: Palette.ink,
-      checkmarkColor: Colors.white,
-      side: const BorderSide(color: Palette.line),
-      labelStyle: const TextStyle(color: Palette.ink),
-      secondaryLabelStyle: const TextStyle(color: Colors.white),
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)),
+    textButtonTheme: TextButtonThemeData(
+      style: TextButton.styleFrom(backgroundBuilder: focusRingBuilder),
     ),
     cardTheme: CardThemeData(
       color: Colors.white,
@@ -117,10 +188,28 @@ ThemeData buildTheme() {
     ),
     navigationBarTheme: NavigationBarThemeData(
       backgroundColor: Colors.white,
-      indicatorColor: Palette.paperDeep,
+      height: 64,
+      indicatorColor: Colors.transparent,
+      overlayColor: WidgetStateProperty.resolveWith(
+        (states) => states.contains(WidgetState.focused) ? Palette.yolk : null,
+      ),
+      iconTheme: WidgetStateProperty.resolveWith(
+        (states) => IconThemeData(
+          color: states.contains(WidgetState.selected)
+              ? Palette.ink
+              : Palette.inkSoft,
+        ),
+      ),
       surfaceTintColor: Colors.transparent,
-      labelTextStyle: WidgetStateProperty.all(
-        const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+      labelTextStyle: WidgetStateProperty.resolveWith(
+        (states) => TextStyle(
+          fontFamily: _sans,
+          fontSize: 11,
+          fontWeight: FontWeight.w600,
+          color: states.contains(WidgetState.selected)
+              ? Palette.ink
+              : Palette.inkSoft,
+        ),
       ),
     ),
     snackBarTheme: const SnackBarThemeData(

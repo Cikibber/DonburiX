@@ -60,7 +60,7 @@ Future<void> _mount(
       child: const DonburiXApp(),
     ),
   );
-  await tester.pumpAndSettle();
+  await settleCatalog(tester);
 }
 
 Future<void> _tab(WidgetTester tester, String label) async {
@@ -97,10 +97,8 @@ void main() {
     await _mount(tester, repository);
 
     await _tab(tester, 'Dapur');
-    await tester.scrollUntilVisible(
-      find.byKey(const Key('kds-restock-beef')),
-      200,
-    );
+    await tester.tap(find.byKey(const Key('kds-tab-stock')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('kds-restock-beef')));
     await tester.pumpAndSettle();
 
@@ -124,7 +122,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byKey(const Key('arrival-confirmed')), findsOneWidget);
-    expect(find.text('Status: Dipesan'), findsOneWidget);
+    expect(orderStatus(tester), 'Dipesan');
     expect(find.byKey(const Key('arrival-button')), findsNothing);
   });
 
@@ -144,7 +142,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.textContaining('dari gerai'), findsOneWidget);
-    expect(find.text('Status: Dipesan'), findsOneWidget);
+    expect(orderStatus(tester), 'Dipesan');
   });
 
   testWidgets('P7 geofence AC8: tombol nonaktif selama lokasi dibaca', (

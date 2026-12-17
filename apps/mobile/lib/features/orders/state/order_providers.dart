@@ -9,6 +9,7 @@ import '../domain/order_models.dart';
 final homeTabProvider = NotifierProvider<HomeTab, int>(HomeTab.new);
 
 class HomeTab extends Notifier<int> {
+  static const builder = 0;
   static const orders = 1;
   static const kitchen = 2;
 
