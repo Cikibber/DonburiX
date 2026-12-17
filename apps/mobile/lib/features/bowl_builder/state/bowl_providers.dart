@@ -77,9 +77,16 @@ class BowlBuilderNotifier extends Notifier<BowlBuilderState> {
   @override
   BowlBuilderState build() => BowlBuilderState();
 
-  void select(IngredientCategory category, String id) {
+  /// [id] null membatalkan pilihan: semua kategori opsional.
+  void select(IngredientCategory category, String? id) {
     if (state.isSubmitting) return;
-    state = state.copyWith(selectedIds: {...state.selectedIds, category: id});
+    state = state.copyWith(
+      selectedIds: {
+        for (final MapEntry(:key, :value) in state.selectedIds.entries)
+          if (key != category) key: value,
+        category: ?id,
+      },
+    );
   }
 
   void setQuantity(String value) {

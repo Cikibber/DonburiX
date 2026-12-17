@@ -62,43 +62,53 @@ class _HomeShell extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final index = ref.watch(homeTabProvider);
+    final showKitchen = ref.watch(showKitchenProvider);
+    final selected = ref.watch(homeTabProvider);
+    final tab = selected == HomeTab.kitchen && !showKitchen ? 0 : selected;
+    // Nomor tab tetap walau Dapur disembunyikan; hanya posisinya yang bergeser.
+    final tabs = [
+      for (var i = 0; i < _destinations.length; i++)
+        if (i != HomeTab.kitchen || showKitchen) i,
+    ];
     return Scaffold(
       body: IndexedStack(
-        index: index,
-        children: const [
-          BowlBuilderScreen(),
-          OrdersScreen(),
-          KitchenScreen(),
-          ProfileScreen(),
+        index: tab,
+        children: [
+          const BowlBuilderScreen(),
+          const OrdersScreen(),
+          if (showKitchen) const KitchenScreen() else const SizedBox.shrink(),
+          const ProfileScreen(),
         ],
       ),
       bottomNavigationBar: NavigationBar(
-        selectedIndex: index,
-        onDestinationSelected: ref.read(homeTabProvider.notifier).select,
-        destinations: const [
-          NavigationDestination(
-            icon: Icon(Icons.rice_bowl_outlined),
-            selectedIcon: Icon(Icons.rice_bowl),
-            label: 'Racik',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.receipt_long_outlined),
-            selectedIcon: Icon(Icons.receipt_long),
-            label: 'Pesanan',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.soup_kitchen_outlined),
-            selectedIcon: Icon(Icons.soup_kitchen),
-            label: 'Dapur',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.person_outline),
-            selectedIcon: Icon(Icons.person),
-            label: 'Profil',
-          ),
-        ],
+        selectedIndex: tabs.indexOf(tab),
+        onDestinationSelected: (position) =>
+            ref.read(homeTabProvider.notifier).select(tabs[position]),
+        destinations: [for (final i in tabs) _destinations[i]],
       ),
     );
   }
+
+  static const _destinations = [
+    NavigationDestination(
+      icon: Icon(Icons.rice_bowl_outlined),
+      selectedIcon: Icon(Icons.rice_bowl),
+      label: 'Racik',
+    ),
+    NavigationDestination(
+      icon: Icon(Icons.receipt_long_outlined),
+      selectedIcon: Icon(Icons.receipt_long),
+      label: 'Pesanan',
+    ),
+    NavigationDestination(
+      icon: Icon(Icons.soup_kitchen_outlined),
+      selectedIcon: Icon(Icons.soup_kitchen),
+      label: 'Dapur',
+    ),
+    NavigationDestination(
+      icon: Icon(Icons.person_outline),
+      selectedIcon: Icon(Icons.person),
+      label: 'Profil',
+    ),
+  ];
 }

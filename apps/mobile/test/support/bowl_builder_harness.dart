@@ -111,6 +111,8 @@ Future<void> load(
 Future<void> selectBowl(WidgetTester tester) async {
   for (final id in ['rice', 'chicken', 'teriyaki', 'egg']) {
     final finder = find.byKey(Key('ingredient-$id'));
+    // Choices stay selected after a bowl is added; tapping again clears them.
+    if (tester.widget<ChoiceChip>(finder).selected) continue;
     await tester.ensureVisible(finder);
     await tester.tap(finder);
     await tester.pump();

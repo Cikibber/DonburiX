@@ -67,18 +67,42 @@ void main() {
     expect(repository.loadCount, 2);
   });
 
-  testWidgets(
-    'missing ingredient selections show validation and do not submit',
-    (tester) async {
-      final repository = ControlledBowlRepository();
-      await load(tester, repository);
-      await submit(tester);
-      for (final label in ['base', 'protein', 'saus', 'add-on']) {
-        expect(find.text('Pilih $label terlebih dahulu.'), findsOneWidget);
-      }
-      expect(repository.submitCount, 0);
-    },
-  );
+  testWidgets('an empty bowl shows one message and does not submit', (
+    tester,
+  ) async {
+    final repository = ControlledBowlRepository();
+    await load(tester, repository);
+    await submit(tester);
+    expect(find.text('Pilih minimal satu bahan.'), findsOneWidget);
+    expect(repository.submitCount, 0);
+  });
+
+  testWidgets('a bowl without sauce and add-on is submitted', (tester) async {
+    final repository = ControlledBowlRepository();
+    await load(tester, repository);
+    await selectBowl(tester);
+    // Tapping the selected chip again clears it.
+    for (final id in ['teriyaki', 'egg']) {
+      final chip = find.byKey(Key('ingredient-$id'));
+      await tester.ensureVisible(chip);
+      await tester.tap(chip);
+      await tester.pumpAndSettle();
+    }
+    expect(
+      tester.widget<Text>(find.byKey(const Key('bowl-total'))).data,
+      'Rp 20.000',
+    );
+    await submit(tester);
+    expect(repository.submitCount, 1);
+    expect(repository.receivedDraft!.ingredients.map((item) => item.id), [
+      'rice',
+      'chicken',
+    ]);
+    repository.submission.complete(
+      CartEntry(id: 'partial', bowl: repository.receivedDraft!),
+    );
+    await tester.pumpAndSettle();
+  });
 
   testWidgets('invalid quantities are rejected without submission', (
     tester,

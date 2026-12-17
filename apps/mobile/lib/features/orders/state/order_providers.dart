@@ -10,6 +10,7 @@ final homeTabProvider = NotifierProvider<HomeTab, int>(HomeTab.new);
 
 class HomeTab extends Notifier<int> {
   static const orders = 1;
+  static const kitchen = 2;
 
   @override
   int build() => 0;

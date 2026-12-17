@@ -61,6 +61,20 @@ void main() {
   Future<int> stockOf(String id) async =>
       (await db.doc('ingredients/$id').get()).data()!['stock'] as int;
 
+  test(
+    'a bowl without sauce and add-on reserves only what was picked',
+    () async {
+      final repo = repoFor('a', 'a@x.com');
+      final order = await repo.createOrder(
+        await draft(repo, ids: ['rice', 'chicken'], quantity: 1),
+      );
+      final saved = (await db.doc('orders/${order.id}').get()).data()!;
+      expect(saved['stockUse'], {'rice': 1, 'chicken': 1});
+      expect(saved['totalAmount'], 20000);
+      expect(await stockOf('teriyaki'), 20);
+    },
+  );
+
   group('catalogue', () {
     test('loads ingredients in sortOrder with live stock', () async {
       final items = await repoFor('a', 'a@x.com').loadIngredients();

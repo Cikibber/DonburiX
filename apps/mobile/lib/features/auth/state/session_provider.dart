@@ -20,9 +20,21 @@ final sessionSyncIntervalProvider = Provider<Duration?>((ref) => null);
 final authGatewayProvider = Provider<AuthGateway?>((ref) => null);
 
 /// Pengguna yang masuk tercantum di `admins/{uid}` (staf dapur).
+///
+/// Pengecekan yang gagal (mis. offline) diulang dengan jeda 5 sampai 60 detik,
+/// jadi tab Dapur muncul sendiri begitu koneksi admin pulih.
 final isStaffProvider = FutureProvider<bool>((ref) async {
-  ref.watch(sessionProvider);
+  // Hanya akun yang berganti yang memicu pengecekan ulang.
+  ref.watch(sessionProvider.select((customer) => customer?.email));
   return await ref.watch(authGatewayProvider)?.isStaff() ?? false;
+}, retry: (count, _) => Duration(seconds: (5 * (count + 1)).clamp(5, 60)));
+
+/// Tab Dapur hanya untuk admin. Mode demo tidak punya akun admin, jadi tabnya
+/// tetap ada dan dijaga PIN. Saat akses masih diperiksa, tab disembunyikan.
+final showKitchenProvider = Provider<bool>((ref) {
+  if (ref.watch(authGatewayProvider) == null) return true;
+  final staff = ref.watch(isStaffProvider);
+  return !staff.isLoading && !staff.hasError && staff.value == true;
 });
 
 /// Sesi pelanggan: dari Firebase Auth bila ada, selain itu login lokal demo.

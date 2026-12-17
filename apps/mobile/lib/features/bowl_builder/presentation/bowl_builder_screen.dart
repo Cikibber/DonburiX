@@ -107,7 +107,7 @@ class _BowlBuilderScreenState extends ConsumerState<BowlBuilderScreen> {
                 Text(
                   ref.watch(authGatewayProvider) == null
                       ? 'Mode demo: pesanan tersimpan di perangkat ini.'
-                      : 'Satu dari tiap kategori. Stok diperbarui langsung dari dapur.',
+                      : 'Pilih yang Anda mau, minimal satu bahan. Ketuk lagi untuk batal.',
                   style: const TextStyle(color: Palette.inkSoft),
                 ),
                 const SizedBox(height: Space.lg),

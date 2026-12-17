@@ -59,17 +59,9 @@ void main() {
   });
 
   group('BowlValidation.ingredient', () {
-    for (final (category, word) in [
-      (IngredientCategory.base, 'base'),
-      (IngredientCategory.protein, 'protein'),
-      (IngredientCategory.sauce, 'saus'),
-      (IngredientCategory.addon, 'add-on'),
-    ]) {
-      test('belum memilih ${category.name} meminta pilih $word', () {
-        expect(
-          BowlValidation.ingredient(null, category, 1),
-          'Pilih $word terlebih dahulu.',
-        );
+    for (final category in IngredientCategory.values) {
+      test('${category.name} opsional: belum memilih bukan kesalahan', () {
+        expect(BowlValidation.ingredient(null, category, 1), isNull);
       });
     }
 
@@ -113,25 +105,48 @@ void main() {
       );
     });
 
-    test('tanpa saus ditolak dengan pesan kategori saus', () {
-      final withoutSauce = _standard()
-          .where((item) => item.category != IngredientCategory.sauce)
-          .toList();
+    for (final category in IngredientCategory.values) {
+      test('tanpa ${category.name} tetap lolos', () {
+        final rest = _standard()
+            .where((item) => item.category != category)
+            .toList();
+        expect(
+          () => BowlValidation.validateDraft(
+            BowlDraft(ingredients: rest, quantity: 1, note: ''),
+          ),
+          returnsNormally,
+        );
+      });
+    }
 
+    test('satu bahan saja lolos', () {
       expect(
         () => BowlValidation.validateDraft(
-          BowlDraft(ingredients: withoutSauce, quantity: 1, note: ''),
+          BowlDraft(ingredients: [_demo('rice')], quantity: 1, note: ''),
         ),
-        _failure('Pilih satu saus terlebih dahulu.'),
+        returnsNormally,
       );
     });
 
-    test('daftar bahan kosong ditolak pada kategori pertama (base)', () {
+    test('dua bahan dalam satu kategori ditolak', () {
+      expect(
+        () => BowlValidation.validateDraft(
+          BowlDraft(
+            ingredients: [_demo('rice'), _demo('brown-rice')],
+            quantity: 1,
+            note: '',
+          ),
+        ),
+        _failure('Pilih paling banyak satu base.'),
+      );
+    });
+
+    test('bowl kosong ditolak', () {
       expect(
         () => BowlValidation.validateDraft(
           BowlDraft(ingredients: const [], quantity: 1, note: ''),
         ),
-        _failure('Pilih satu base terlebih dahulu.'),
+        _failure('Pilih minimal satu bahan.'),
       );
     });
 

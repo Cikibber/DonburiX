@@ -128,6 +128,10 @@ Perbaikan dari code review:
 - "Saya Sudah Tiba" memakai GPS di mode Firebase (`data/device_location.dart`,
   paket `geolocator`). Mode demo tetap memakai lokasi simulasi.
 
+- Semua kategori bowl opsional. Pelanggan memilih minimal satu bahan, paling
+  banyak satu per kategori. Ketuk pilihan lagi untuk membatalkannya.
+- Tab Dapur hanya tampil untuk akun admin. Mode demo tetap memakai PIN.
+
 ## 6. Desain ulang
 
 - Arah desain: warung hangat. Tinta kecap di atas kertas nasi, satu tombol

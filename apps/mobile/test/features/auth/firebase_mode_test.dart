@@ -6,6 +6,7 @@ import 'package:donburix/features/auth/domain/customer.dart';
 import 'package:donburix/features/auth/state/session_provider.dart';
 import 'package:donburix/features/bowl_builder/data/demo_bowl_repository.dart';
 import 'package:donburix/features/bowl_builder/state/bowl_providers.dart';
+import 'package:donburix/features/kitchen/presentation/kitchen_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -19,6 +20,7 @@ class _FakeGateway implements AuthGateway {
   final _changes = StreamController<Customer?>.broadcast();
   Customer? _current;
   int signInCalls = 0;
+  bool staffCheckFails = false;
 
   @override
   Customer? get current => _current;
@@ -41,7 +43,10 @@ class _FakeGateway implements AuthGateway {
   }
 
   @override
-  Future<bool> isStaff() async => staff && _current != null;
+  Future<bool> isStaff() async {
+    if (staffCheckFails) throw Exception('offline');
+    return staff && _current != null;
+  }
 }
 
 Future<void> _mount(WidgetTester tester, _FakeGateway gateway) async {
@@ -102,14 +107,49 @@ void main() {
     expect(find.byKey(const Key('login-google')), findsOneWidget);
   });
 
-  testWidgets('non-staff account cannot open the kitchen, and has no PIN', (
+  testWidgets('customer account has no Dapur tab, and Profil still opens', (
     tester,
   ) async {
     await _mount(tester, _FakeGateway());
-    await _openKitchen(tester);
+    await tester.tap(find.byKey(const Key('login-google')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Dapur'), findsNothing);
+    expect(find.byType(KitchenScreen, skipOffstage: false), findsNothing);
+    await tester.tap(find.text('Profil'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('logout-button')), findsOneWidget);
+  });
+
+  testWidgets('kitchen screen itself still refuses a customer account', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [authGatewayProvider.overrideWithValue(_FakeGateway())],
+        child: const MaterialApp(home: KitchenScreen()),
+      ),
+    );
+    await tester.pumpAndSettle();
 
     expect(find.byKey(const Key('kds-denied')), findsOneWidget);
     expect(find.byKey(const Key('kds-pin')), findsNothing);
+  });
+
+  testWidgets('Dapur appears by itself once a failed staff check recovers', (
+    tester,
+  ) async {
+    final gateway = _FakeGateway(staff: true)..staffCheckFails = true;
+    await _mount(tester, gateway);
+    await tester.tap(find.byKey(const Key('login-google')));
+    await tester.pump();
+    await tester.pump();
+    expect(find.text('Dapur'), findsNothing);
+
+    gateway.staffCheckFails = false;
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
+    expect(find.text('Dapur'), findsOneWidget);
   });
 
   testWidgets('staff account opens the kitchen board without a lock', (

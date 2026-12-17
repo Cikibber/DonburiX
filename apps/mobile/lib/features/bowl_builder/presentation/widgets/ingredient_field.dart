@@ -23,7 +23,9 @@ class IngredientField extends StatelessWidget {
   final String? selectedId;
   final int quantity;
   final bool enabled;
-  final ValueChanged<String> onSelected;
+
+  /// Null when the customer taps the selected chip again to clear it.
+  final ValueChanged<String?> onSelected;
 
   @override
   Widget build(BuildContext context) {
@@ -67,6 +69,11 @@ class IngredientField extends StatelessWidget {
                   context,
                 ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800),
               ),
+              const SizedBox(width: Space.sm),
+              const Text(
+                'opsional',
+                style: TextStyle(fontSize: 12, color: Palette.inkSoft),
+              ),
             ],
           ),
           const SizedBox(height: Space.xs),
@@ -87,9 +94,10 @@ class IngredientField extends StatelessWidget {
                   '${item.name} · ${unavailable ? 'Habis' : formatRupiah(item.price)}',
                 ),
                 onSelected: enabled && !unavailable
-                    ? (_) {
-                        field.didChange(item.id);
-                        onSelected(item.id);
+                    ? (picked) {
+                        final id = picked ? item.id : null;
+                        field.didChange(id);
+                        onSelected(id);
                       }
                     : null,
               );
