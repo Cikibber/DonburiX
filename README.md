@@ -1,5 +1,8 @@
 # DonburiX: Smart Rice Bowl Ordering & Just-in-Time Kitchen System
 
+> **Video demo sudah tersedia:** [`docs/demo/donburix-demo.mp4`](docs/demo/donburix-demo.mp4)
+> (33 detik). Penjelasan ada di [bagian 14](#14-video-demo-aplikasi-dan-backend-bersama).
+
 ## 1. Deskripsi Masalah
 Pada gerai makanan cepat saji berbasis rice bowl, terdapat tiga kendala operasional utama:
 * **Penurunan Kualitas Makanan (*Food Degradation*):** Pada pesanan bawa pulang (*takeaway*), komponen rice bowl (gorengan, saus, dan sayuran) rentan menjadi dingin atau lembek jika dimasak terlalu dini mendahului kedatangan pelanggan.
@@ -218,3 +221,26 @@ hijau dan merah beserta tangkapan layar ada di
 Kode disusun per fitur (`lib/features/<fitur>/`) dengan lapisan `domain`,
 `data`, `state`, dan `presentation`, dan test mencerminkan susunan yang sama.
 Penjelasan dan alasannya ada di [`docs/tugas12/README.md`](docs/tugas12/README.md).
+
+## 14. Video Demo: Aplikasi dan Backend Bersama
+
+[`docs/demo/donburix-demo.mp4`](docs/demo/donburix-demo.mp4) (33 detik, tanpa suara)
+direkam pada 18 Desember 2026 dari ponsel Android dan browser.
+
+| Waktu | Isi |
+| --- | --- |
+| 0:00–0:14 | Aplikasi DonburiX di ponsel: meracik bowl (nasi putih, ayam teriyaki, saus teriyaki, telur, Rp 25.000) lalu menambahkannya ke keranjang |
+| 0:14–0:18 | Keranjang dan checkout takeaway dengan pembayaran simulasi |
+| 0:18–0:27 | Pesanan dibuat dengan nomor `DX-20261218-001`, lalu tampil di tab Pesanan berstatus Dipesan |
+| 0:27–0:33 | Pesanan yang sama muncul di dashboard admin ricebowltracker (`ricebowltracker.web.app`) |
+
+Aplikasi pada video memakai backend produksi, yaitu project Firebase yang sama
+dengan ricebowltracker. Pesanan dari aplikasi masuk ke koleksi `orders` yang
+sama, sehingga langsung terbaca oleh dashboard tracker tanpa sinkronisasi
+tambahan. Nomor `DX-` memisahkan pesanan aplikasi dari pesanan `RB-` yang
+dicatat di tracker. Rincian integrasi ada di
+[`docs/firebase/README.md`](docs/firebase/README.md).
+
+Video dipercepat dengan memotong jeda di antara ketukan; urutan layar tidak
+diubah. Pesanan demo dibatalkan setelah perekaman, sehingga stok bahan kembali
+dan pesanan tidak dihitung sebagai penjualan.
