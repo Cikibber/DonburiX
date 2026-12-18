@@ -240,7 +240,3 @@ sama, sehingga langsung terbaca oleh dashboard tracker tanpa sinkronisasi
 tambahan. Nomor `DX-` memisahkan pesanan aplikasi dari pesanan `RB-` yang
 dicatat di tracker. Rincian integrasi ada di
 [`docs/firebase/README.md`](docs/firebase/README.md).
-
-Video dipercepat dengan memotong jeda di antara ketukan; urutan layar tidak
-diubah. Pesanan demo dibatalkan setelah perekaman, sehingga stok bahan kembali
-dan pesanan tidak dihitung sebagai penjualan.
